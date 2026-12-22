@@ -1,0 +1,9 @@
+{
+  "geode": "6.0.0",
+  "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091" },
+  "id": "yourname.free-deco",
+  "name": "Free Deco",
+  "version": "v1.0.0",
+  "developer": "yourname",
+  "description": "Auto decoration with 120 styles"
+}
