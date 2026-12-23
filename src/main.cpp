@@ -7,7 +7,7 @@
 #include <vector>
 using namespace geode::prelude;
 
-// 30 themes x Classic/Modern = 60 variants, with distinct shapes and colors
+// 30 separate decor styles, each with its own shapes and colors
 struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
 static Theme const THEMES[30] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
