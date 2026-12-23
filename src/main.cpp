@@ -119,17 +119,51 @@ class $modify(DecoUI, EditorUI) {
         }
     }
 
+    // spikes, slopes, orbs, pads, portals, decoration
+    void other(GameObject* o) {
+        auto p = o->getPosition();
+        auto type = o->m_objectType;
+        float a = -o->getRotation() * 0.0174533f;
+        float flip = o->isFlipY() ? -1.f : 1.f;
+        auto at = [&](float x, float y, float w, float h, int ch, float r = 0) {
+            y *= flip;
+            CCPoint c = {p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)};
+            put(c, w, h, ch, ZLayer::B1, ch == LIGHT ? 3 : 2, o->getRotation() + r);
+        };
+        if (type == GameObjectType::Hazard || type == GameObjectType::AnimatedHazard) {
+            at(0, -14, 30, 3, LINE);
+            at(0, -18, 24, 4, BODY);
+            for (int x : {-9, 0, 9}) at(x, -20, 5, 5, FAR_CH, 45);
+            at(0, -14, 5, 5, LIGHT, 45);
+        } else if (type == GameObjectType::Slope) {
+            for (int x : {-12, 12}) { at(x, -17, 7, 7, LINE, 45); at(x, -17, 3, 3, LIGHT, 45); }
+            at(0, -17, 20, 1.5f, LINE);
+        } else if (type == GameObjectType::Decoration) {
+            at(0, 0, 9, 9, FAR_CH, 45);
+        } else {
+            // orbs, pads, portals and the rest: sparks around
+            for (int i : {-1, 1}) {
+                at(i * 22, 0, 6, 6, LINE, 45);
+                at(i * 22, 0, 2.5f, 2.5f, LIGHT, 45);
+                at(0, i * 22, 4, 4, FAR_CH, 45);
+            }
+        }
+    }
+
     void onApply(CCObject*) {
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid, used;
         auto consider = [&](GameObject* o) {
-            if (o && o->m_objectType == GameObjectType::Solid && !o->m_isNoTouch
-                && picked.insert(cellOf(o->getPosition())).second) blocks.push_back(o);
+            // triggers are skipped
+            if (!o || o->m_editorLayer == DECO_LAYER || o->m_objectType == GameObjectType::Modifier) return;
+            if (o->m_objectType == GameObjectType::Solid
+                && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
+            blocks.push_back(o);
         };
         if (m_selectedObject) consider(m_selectedObject);
         else if (m_selectedObjects) for (auto o : CCArrayExt<GameObject*>(m_selectedObjects)) consider(o);
         if (blocks.empty()) {
-            FLAlertLayer::create("Free Deco", "Select some blocks first.", "OK")->show();
+            FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show();
             return;
         }
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
@@ -142,12 +176,13 @@ class $modify(DecoUI, EditorUI) {
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
         setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg);
 
-        Cell lo = *picked.begin(), hi = lo;
+        Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
         for (auto block : blocks) {
             auto p = block->getPosition();
             auto [x, y] = cellOf(p);
             lo = {std::min(lo.first, x), std::min(lo.second, y)};
             hi = {std::max(hi.first, x), std::max(hi.second, y)};
+            if (block->m_objectType != GameObjectType::Solid) { other(block); continue; }
             unsigned h = hashCell(x, y);
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
