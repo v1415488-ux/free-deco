@@ -3,35 +3,40 @@
 #include <set>
 using namespace geode::prelude;
 
-// 12 themes x 10 motifs = 120 styles
+// 30 separate decor styles, each with its own shapes and colors
 struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
-static Theme const THEMES[12] = {
-    {"Amethyst", {215,180,255},{255,255,255},{75,45,105},{85,60,115},{35,22,48}},
-    {"Concrete", {235,235,235},{255,255,255},{75,75,75},{105,105,105},{135,135,135}},
-    {"Neon",     {0,255,255},  {255,0,200},  {15,25,60}, {30,60,110}, {8,8,28}},
-    {"Hell",     {255,90,30},  {255,200,60}, {70,12,8},  {95,25,15},  {35,5,5}},
-    {"Ice",      {200,240,255},{255,255,255},{45,95,150},{80,130,180},{30,60,100}},
-    {"Forest",   {140,230,110},{225,255,170},{25,70,40}, {40,85,55},  {12,35,22}},
-    {"Gold",     {255,210,80}, {255,250,200},{90,62,15}, {110,82,30}, {40,28,8}},
-    {"Candy",    {255,160,210},{170,255,240},{145,60,115},{175,95,150},{80,35,70}},
-    {"Ocean",    {60,190,255}, {120,255,220},{8,45,90},  {20,70,115}, {4,22,45}},
-    {"Mono",     {255,255,255},{190,190,190},{0,0,0},    {45,45,45},  {12,12,12}},
-    {"Toxic",    {170,255,30}, {240,255,150},{35,55,5},  {55,80,15},  {18,25,4}},
-    {"Blood",    {230,30,60},  {255,140,140},{50,0,10},  {80,10,25},  {22,0,6}},
+static Theme const THEMES[30] = {
+    {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
+    {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
+    {"Lava", {255,106,0}, {255,224,102}, {42,10,5}, {107,26,8}, {28,5,2}},
+    {"Ice", {200,244,255}, {255,255,255}, {63,127,192}, {90,154,208}, {29,63,110}},
+    {"Jungle", {95,208,74}, {216,255,106}, {31,61,24}, {46,90,40}, {12,32,16}},
+    {"Temple", {224,184,96}, {255,240,176}, {107,74,34}, {122,90,48}, {42,28,10}},
+    {"Circuit", {0,224,138}, {176,255,216}, {6,42,34}, {13,74,58}, {2,21,18}},
+    {"Castle", {192,198,208}, {255,211,106}, {74,79,92}, {88,94,112}, {32,36,46}},
+    {"Candy", {255,122,192}, {184,255,240}, {208,80,143}, {185,104,156}, {106,42,88}},
+    {"Ocean", {63,208,255}, {192,255,240}, {10,58,106}, {18,89,138}, {4,32,60}},
+    {"Industrial", {255,196,0}, {255,255,255}, {58,58,58}, {85,85,85}, {30,30,30}},
+    {"Sakura", {255,176,208}, {255,255,255}, {106,48,80}, {138,74,106}, {46,20,36}},
+    {"Desert", {240,200,120}, {255,244,204}, {168,116,58}, {184,138,80}, {90,58,24}},
+    {"Toxic", {170,255,0}, {240,255,144}, {36,56,0}, {58,90,8}, {16,26,0}},
+    {"Steampunk", {201,138,75}, {255,224,160}, {61,38,20}, {92,60,32}, {28,16,8}},
+    {"Void", {106,76,255}, {224,216,255}, {5,2,12}, {28,16,56}, {0,0,0}},
+    {"Neon", {0,255,255}, {255,0,204}, {10,10,32}, {32,48,106}, {4,4,26}},
+    {"Snow", {255,255,255}, {191,232,255}, {143,180,216}, {122,160,200}, {58,90,128}},
+    {"Blood", {255,32,56}, {255,154,154}, {58,0,8}, {96,10,24}, {22,0,4}},
+    {"Forest", {143,224,112}, {255,240,154}, {58,40,20}, {28,74,36}, {10,36,18}},
+    {"Gothic", {184,168,200}, {255,64,112}, {22,18,30}, {48,40,64}, {10,8,16}},
+    {"Matrix", {0,255,65}, {176,255,176}, {0,24,0}, {0,64,16}, {0,8,0}},
+    {"Sunset", {255,208,96}, {255,240,192}, {176,64,90}, {138,58,112}, {58,24,72}},
+    {"Crypt", {154,176,154}, {208,255,128}, {42,50,44}, {56,68,58}, {16,22,15}},
+    {"Clouds", {255,255,255}, {255,246,192}, {156,200,240}, {192,224,255}, {90,144,208}},
+    {"Honey", {255,194,26}, {255,243,160}, {168,100,0}, {184,122,16}, {74,42,0}},
+    {"Retro", {255,79,216}, {255,230,0}, {42,16,96}, {64,32,138}, {18,8,48}},
+    {"Marble", {244,244,244}, {212,175,55}, {184,188,196}, {138,142,152}, {58,60,68}},
+    {"Thunder", {255,240,0}, {255,255,255}, {26,32,56}, {48,58,96}, {10,14,28}},
+    {"Royal", {255,215,0}, {255,255,255}, {58,10,90}, {88,32,122}, {26,4,48}},
 };
-static char const* MOTIFS[10] = {"Core","Window","Pillar","Beam","Rivets","Rune","Slits","Bricks","Cross","Gem"};
-
-// 20 shape styles + 2 styles inspired by famous levels
-struct Style { char const* name; int motif, outline, top; };
-static Style const STYLES[22] = {
-    {"Classic",0,0,0}, {"Window",1,1,2}, {"Temple",2,5,3}, {"Factory",3,2,2}, {"Steel",4,3,1},
-    {"Magic",5,4,0},   {"Cyber",6,2,1},  {"Castle",7,1,2}, {"Runic",5,3,3},   {"Crystal",9,0,0},
-    {"Tech",3,3,1},    {"Ruins",7,2,0},  {"Shrine",2,4,3}, {"Laser",6,5,1},   {"Jewel",9,4,3},
-    {"Cross",8,0,2},   {"Vault",4,1,3},  {"Glass",1,5,0},  {"Signal",0,2,1},  {"Fortress",8,1,2},
-    {"Acheron-like",5,5,4}, {"Slaughter-like",8,3,5},
-};
-static Theme const ACHERON = {"", {255,40,40}, {255,190,170}, {18,0,4}, {75,5,12}, {28,0,5}};
-static Theme const SLAUGHTER = {"", {235,225,220}, {200,0,20}, {45,0,6}, {90,12,18}, {8,0,0}};
 
 static constexpr int SQUARE = 211, DECO_LAYER = 100;
 static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
@@ -43,7 +48,7 @@ static unsigned hashCell(int x, int y) {
 }
 
 class $modify(DecoUI, EditorUI) {
-    struct Fields { int style = 0; int color = 0; CCLabelBMFont* label = nullptr; };
+    struct Fields { int style = 0; CCLabelBMFont* label = nullptr; };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
@@ -60,7 +65,6 @@ class $modify(DecoUI, EditorUI) {
         add("<", -100, menu_selector(DecoUI::onPrev));
         add("Deco", -50, menu_selector(DecoUI::onApply));
         add(">", 0, menu_selector(DecoUI::onNext));
-        add("Color", 55, menu_selector(DecoUI::onColor));
         add("Clear", 125, menu_selector(DecoUI::onClear));
         m_fields->label = CCLabelBMFont::create("", "bigFont.fnt");
         m_fields->label->setScale(.35f);
@@ -72,15 +76,13 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void shift(int d) {
-        int st = (m_fields->style + d + 22) % 22;
+        int st = (m_fields->style + d + 30) % 30;
         m_fields->style = st;
-        auto color = st < 20 ? THEMES[m_fields->color].name : "own colors";
-        auto text = fmt::format("{}/22 {} ({})", st + 1, STYLES[st].name, color);
+        auto text = fmt::format("{}/30 {}", st + 1, THEMES[st].name);
         m_fields->label->setString(text.c_str());
     }
     void onPrev(CCObject*) { shift(-1); }
     void onNext(CCObject*) { shift(1); }
-    void onColor(CCObject*) { m_fields->color = (m_fields->color + 1) % 12; shift(0); }
 
     void setChannel(int id, ccColor3B color) {
         auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
@@ -110,24 +112,6 @@ class $modify(DecoUI, EditorUI) {
         obj->m_zOrder = order;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
-    }
-
-    void motif(int m, CCPoint c) {
-        auto at = [&](float x, float y, float w, float h, int ch, float r = 0) {
-            put({c.x + x, c.y + y}, w, h, ch, ZLayer::T1, ch == LIGHT ? 3 : 2, r);
-        };
-        switch (m) {
-            case 0: at(0,0,12,12,LINE,45); at(0,0,8,8,BODY,45); at(0,0,3,3,LIGHT,45); break;
-            case 1: at(0,0,16,18,LINE); at(0,0,13,15,BODY); at(0,0,1.5f,15,LINE); at(0,0,13,1.5f,LINE); break;
-            case 2: at(0,0,8,22,LINE); at(0,0,5,22,BODY); at(0,11,14,3,LINE); at(0,-11,14,3,LINE); break;
-            case 3: at(0,0,30,7,LINE); at(0,0,30,4,BODY); at(0,0,4,4,LIGHT,45); break;
-            case 4: for (int x : {-8, 8}) for (int y : {-8, 8}) { at(x,y,4,4,LINE,45); at(x,y,1.5f,1.5f,LIGHT); } break;
-            case 5: at(0,0,14,14,LINE,45); at(0,0,11,11,BODY,45); at(0,0,2,12,LIGHT); at(0,3,8,2,LIGHT); break;
-            case 6: for (int x : {-7, 0, 7}) { at(x,0,3,18,LINE); at(x,0,1,14,LIGHT); } break;
-            case 7: at(0,5,30,1,LINE); at(0,-5,30,1,LINE); at(-6,10,1,10,LINE); at(7,0,1,10,LINE); at(-3,-10,1,10,LINE); break;
-            case 8: at(0,0,2,30,LINE,45); at(0,0,2,30,LINE,-45); at(0,0,7,7,BODY,45); at(0,0,3,3,LIGHT,45); break;
-            default: at(0,0,15,15,LINE,45); at(0,0,11,11,LIGHT,45); at(0,0,6,6,BODY,45); break;
-        }
     }
 
     // spikes, slopes, orbs, pads, portals, decoration
@@ -289,6 +273,54 @@ class $modify(DecoUI, EditorUI) {
         }
     }
 
+    // every style is drawn by its own code
+    void block(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
+        int order = 2;
+        auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) {
+            put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
+        };
+        auto G = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45); };
+        auto F = [&](float in, float t, int ch) {
+            if (U) R(0, 15 - in, 30, t, ch);
+            if (D) R(0, in - 15, 30, t, ch);
+            if (Lf) R(in - 15, 0, t, 30, ch);
+            if (Rt) R(15 - in, 0, t, 30, ch);
+        };
+        switch (s) {
+            case 0: /* Amethyst */ F(1,2,LINE); G(-5,-3,9,LINE); G(5,3,7,LIGHT); G(4,-7,4,LINE); if(U){ R(-6,19,5,12,LINE,-20); R(1,21,6,16,LIGHT,0); R(8,18,4,10,LINE,25);} break;
+            case 1: /* Cosmic */ F(0,1,FAR_CH); R(0,0,12,12,LINE,0); R(0,0,12,12,LINE,45); R(0,0,7,7,BODY,20); R(0,0,23,1.5f,LIGHT,-25); G(-9,9,3,LIGHT); G(10,-10,2,LIGHT); G(8,9,1.5f,LINE); if(U){G(-7,22,5,LIGHT); G(9,28,3,LINE);} break;
+            case 2: /* Lava */ R(-6,4,2,16,LINE,35); R(2,-3,2,14,LINE,-50); R(8,6,1.5f,11,LIGHT,20); if(U){R(0,13,30,5,LINE); R(-7,17,8,3,LIGHT);} if(D){R(-6,-18,3,9,LINE); R(5,-21,4,14,LINE); G(5,-30,4,LIGHT);} break;
+            case 3: /* Ice */ F(1,1,LIGHT); for(int i=0;i<3;i++) R(0,0,1.5f,20,LINE,i*60); G(0,0,5,LIGHT); if(D) for(int x:{-9,0,9}){R(x,-18,5,6,LINE); R(x,-23,2.5f,6,LIGHT);} break;
+            case 4: /* Jungle */ R(-6,0,3,30,FAR_CH,15); R(7,0,2,30,FAR_CH,-25); G(-7,6,8,LINE); G(-3,-7,7,LINE); G(8,3,6,LIGHT); if(U) for(int x:{-9,-2,7}) R(x,19,3,11,LINE,x*4); if(D){R(4,-25,2,20,FAR_CH); G(4,-36,7,LINE);} break;
+            case 5: /* Temple */ F(0,3,LINE); R(0,-6,20,4,LINE); R(0,-1,14,4,LINE); R(0,4,8,4,LINE); G(0,10,5,LIGHT); if(U){R(0,17,26,4,LINE); R(0,21,16,4,BODY); R(0,25,8,4,LINE);} break;
+            case 6: /* Circuit */ F(1,1,FAR_CH); R(-7,5,16,1.5f,LINE); R(1,0,1.5f,11,LINE); R(8,-6,14,1.5f,LINE); R(-9,-8,8,8,LINE); R(-9,-8,5,5,BODY); R(-15,5,3,3,LIGHT); R(1,5,4,4,LIGHT,45); R(14,-6,3,3,LIGHT); break;
+            case 7: /* Castle */ for(int y:{-7,3}) R(0,y,30,1,FAR_CH); R(-6,8,1,10,FAR_CH); R(6,-2,1,10,FAR_CH); if(h%2){R(0,-2,8,12,FAR_CH); R(0,4,6,6,FAR_CH,45); R(0,-2,4,10,LIGHT);} if(U) for(int x:{-10,10}){R(x,19,9,9,BODY); R(x,23,11,2,LINE);} break;
+            case 8: /* Candy */ for(int x:{-9,0,9}) R(x,0,4,24,LINE,30); F(0,2,LIGHT); if(U){R(0,12,30,6,LIGHT); for(int x:{-9,1,10}) R(x,8,5,5,LIGHT,45); G(0,19,7,LINE);} break;
+            case 9: /* Ocean */ for(int y:{-6,4}) for(int x:{-10,0,10}) R(x,y+(x?0:3),11,2,LINE,x<0?-18:x>0?18:0); G(8,10,4,LIGHT); G(-6,-11,3,LIGHT); if(U){G(-5,21,5,FAR_CH); G(4,29,3,LIGHT);} break;
+            case 10: /* Industrial */ F(0,2,FAR_CH); R(0,0,30,11,LINE); for(int x:{-10,0,10}) R(x,0,4,14,BODY,45); for(int x:{-10,10}) for(int y:{-10,10}) R(x,y,3,3,LIGHT,45); break;
+            case 11: /* Sakura */ R(-2,-4,2,28,FAR_CH,50); for(int i=0;i<5;i++) R(3+6*std::cos(i*1.2566f),3+6*std::sin(i*1.2566f),5,5,LINE,i*72+45); G(3,3,4,LIGHT); G(-8,-8,6,LINE); if(U){G(-8,22,4,LINE); G(7,19,3,LIGHT);} break;
+            case 12: /* Desert */ F(1,1,LINE); G(0,5,9,LIGHT); for(int i=0;i<4;i++) R(0,5,1,18,LINE,i*45+22); G(0,5,6,BODY); R(-7,-9,16,3,LINE,12); R(8,-9,15,3,LINE,-14); break;
+            case 13: /* Toxic */ G(-6,-4,9,LINE); G(-6,-4,6,BODY); G(7,5,6,LIGHT); G(3,-9,3,LINE); if(U){R(0,13,30,4,LINE); for(int x:{-8,6}) G(x,17,6,LINE);} if(D) for(int x:{-8,3,10}){R(x,-18,3,6+(x&3)*2,LINE); R(x,-23,4,4,LIGHT,45);} break;
+            case 14: /* Steampunk */ R(0,10,30,4,LINE); R(0,-11,30,3,FAR_CH); for(int i=0;i<4;i++) R(0,-1,18,4,LINE,i*45); R(0,-1,11,11,LINE,22); R(0,-1,7,7,BODY,45); G(0,-1,3,LIGHT); R(-10,10,3,7,LIGHT); R(10,10,3,7,LIGHT); break;
+            case 15: /* Void */ for(int i=0;i<4;i++){R(0,0,26-i*6,26-i*6,i%2?BODY:LINE,i*15);} G(0,0,3,LIGHT); if(U){R(-6,23,4,4,LINE,30); R(7,31,3,3,FAR_CH,10);} break;
+            case 16: /* Neon */ F(1,3,LINE); F(5,1,LIGHT); R(-3,0,2,14,LIGHT,35); R(4,0,2,14,LINE,35); break;
+            case 17: /* Snow */ F(1,1,LINE); G(-6,-3,3,LIGHT); G(6,3,2,LIGHT); if(U){R(0,13,32,7,LINE); for(int x:{-9,0,9}) R(x,16,8,8,LINE,45); R(2,15,12,2,LIGHT);} break;
+            case 18: /* Blood */ F(0,2,FAR_CH); for(int x:{-7,0,7}){R(x,0,2.5f,22,LINE,35); R(x,0,1,12,LIGHT,35);} if(U) for(int x:{-9,0,9}){R(x,18,3,10,LINE,x*2); G(x+x*.2f,24,2,LIGHT);} break;
+            case 19: /* Forest */ for(int x:{-8,2,11}) R(x,0,1.5f,30,FAR_CH); R(-3,4,6,6,FAR_CH,45); G(6,-6,3,LIGHT); if(U){R(0,13,30,6,LINE); for(int x=-12;x<=12;x+=6) R(x,18,2,7,LINE,x*2);} break;
+            case 20: /* Gothic */ R(-6,-5,2,18,LINE); R(6,-5,2,18,LINE); R(-3,7,10,2,LINE,-50); R(3,7,10,2,LINE,50); R(0,-3,1.5f,16,LIGHT); R(0,1,10,1.5f,LIGHT); if(U){R(0,22,3,14,LINE); G(0,31,5,LIGHT); R(0,23,11,2,LINE);} break;
+            case 21: /* Matrix */ for(int x=-10;x<=10;x+=5) for(int y=-11;y<=11;y+=5){unsigned n=h*(x+31)*(y+57); if(n%3) R(x,y,1.5f,3,n%7?LINE:LIGHT);} break;
+            case 22: /* Sunset */ R(0,0,30,9,FAR_CH); G(0,2,15,LINE); G(0,2,9,LIGHT); for(int y:{-10,-6,-2}) R(0,y,30,2,BODY); F(0,1,LINE); break;
+            case 23: /* Crypt */ R(0,-2,14,18,FAR_CH); R(0,7,10,10,FAR_CH,45); R(0,1,2,13,LINE); R(0,4,8,2,LINE); R(-8,-10,7,4,LIGHT,20); R(9,9,1,12,LINE,40); if(U) for(int x:{-8,9}) R(x,17,7,4,LIGHT,x*2); break;
+            case 24: /* Clouds */ R(0,-3,20,9,LINE); R(-5,2,9,9,LINE,45); R(4,4,12,12,LINE,45); R(0,-4,16,5,LIGHT); if(U) for(int x:{-9,0,9}) R(x,14,10,10,LINE,45); break;
+            case 25: /* Honey */ for(int i=0;i<3;i++){float x=i==2?6:-6, y=i==0?7:i==1?-7:0; for(int k=0;k<3;k++) R(x,y,13,7.5f,LINE,k*60); for(int k=0;k<3;k++) R(x,y,10,5.8f,i==2?LIGHT:BODY,k*60);} if(D){R(3,-19,3,10,LINE); G(3,-25,5,LIGHT);} break;
+            case 26: /* Retro */ F(0,3,LINE); for(int x=-6;x<=6;x+=6) for(int y=-6;y<=6;y+=6) if((x+y)%12==0) R(x,y,6,6,LIGHT); else R(x,y,6,6,FAR_CH); break;
+            case 27: /* Marble */ R(0,0,30,30,LINE); R(-4,3,1,32,FAR_CH,40); R(5,-4,.8f,20,BODY,-30); R(8,7,.8f,13,FAR_CH,65); F(1,2,LIGHT); F(5,.8f,LIGHT); if(U){R(0,17,32,3,LIGHT); R(0,20,26,3,LINE);} break;
+            case 28: /* Thunder */ F(1,1,FAR_CH); R(2,7,5,14,LINE,35); R(0,0,13,4,LINE,10); R(-2,-7,4,14,LINE,35); R(1,6,1.5f,11,LIGHT,35); if(U){R(-6,19,2,10,LINE,40); R(6,21,2,13,LIGHT,-35);} break;
+            case 29: /* Royal */ F(1,2,LINE); F(5,.8f,LIGHT); R(0,-5,16,4,LINE); for(int x:{-6,0,6}){R(x,0,3,8,LINE); G(x,x?5:7,4,LIGHT);} if(U){G(0,20,9,LINE); G(0,20,5,LIGHT); R(0,16,24,2,LINE);} break;
+        }
+        F(.75f, 1.5f, LINE);
+    }
+
     void onApply(CCObject*) {
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid, used;
@@ -311,7 +343,7 @@ class $modify(DecoUI, EditorUI) {
             if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
         }
         int s = m_fields->style;
-        auto const& t = s == 20 ? ACHERON : s == 21 ? SLAUGHTER : THEMES[m_fields->color];
+        auto const& t = THEMES[s];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
         setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg);
 
@@ -326,17 +358,10 @@ class $modify(DecoUI, EditorUI) {
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
             put(p, 30, 30, BODY, ZLayer::T1, 1);
-            // 6 outline types, only on open sides
-            int outline = STYLES[s].outline;
-            for (auto [nx, ny] : {std::pair{0,1}, std::pair{0,-1}, std::pair{-1,0}, std::pair{1,0}})
-                if (open(nx, ny)) edge(outline, p, nx, ny);
+            block(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0));
 
-            if (h % 3 != 0) motif(STYLES[s].motif, p);
-
-            // 4 kinds of top ornaments
-            if (open(0,1) && h % (s < 20 ? 4 : 2) == 0) ornament(STYLES[s].top, p);
             // hanging chains
-            if (open(0,-1) && h % 5 == 1) {
+            if ((s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
                 int len = 2 + h % 3;
                 for (int i = 0; i < len; i++)
                     put({p.x, p.y - 20 - i * 9}, 5, 5, FAR_CH, ZLayer::B2, 1, 45);
