@@ -1,6 +1,10 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <algorithm>
+#include <cmath>
 #include <set>
+#include <utility>
+#include <vector>
 using namespace geode::prelude;
 
 // 30 themes x Classic/Modern = 60 variants, with distinct shapes and colors
@@ -39,7 +43,3 @@ static Theme const THEMES[30] = {
 };
 
 static constexpr int SQUARE = 211, DECO_LAYER = 100;
-static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
-using Cell = std::pair<int,int>;
-static Cell cellOf(CCPoint p) { return { (int)std::lround((p.x - 15) / 30), (int)std::lround((p.y - 15) / 30) }; }
-static unsigned hashCell(int x, int y) {
