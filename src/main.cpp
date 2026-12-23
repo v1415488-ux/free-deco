@@ -183,13 +183,47 @@ class $modify(DecoUI, EditorUI) {
         } else if (type == GameObjectType::Decoration) {
             at(0, 0, 9, 9, FAR_CH, 45);
         } else {
-            // orbs, pads, portals and the rest: sparks around
-            for (int i : {-1, 1}) {
-                at(i * 22, 0, 6, 6, LINE, 45);
-                at(i * 22, 0, 2.5f, 2.5f, LIGHT, 45);
-                at(0, i * 22, 4, 4, FAR_CH, 45);
+            auto size = o->getContentSize();
+            float w = size.width * std::abs(o->getScaleX());
+            float h = size.height * std::abs(o->getScaleY());
+            if (h > 55 || isSpeed(o)) {
+                // portals: pillars, arches and crystals
+                for (int i : {-1, 1}) {
+                    float x = i * (w / 2 + 9);
+                    at(x, 0, 5, h, BODY);
+                    at(x + i * 4, 0, 1.5f, h + 8, LINE);
+                    at(x, i * (h / 2 + 5), 11, 11, LINE, 45);
+                    at(x, i * (h / 2 + 5), 5, 5, LIGHT, 45);
+                    at(0, i * (h / 2 + 10), w * .8f, 2.5f, LINE);
+                    at(0, i * (h / 2 + 18), 8, 8, FAR_CH, 45);
+                    for (int k : {-1, 0, 1})
+                        at(x + i * 12, k * h / 3, 5, 5, k == 0 ? LIGHT : FAR_CH, 45);
+                }
+            } else if (h < 16) {
+                // pads: base plate and rising sparks
+                at(0, -h / 2 - 3, w + 10, 3, LINE);
+                at(0, -h / 2 - 7, w, 4, BODY);
+                for (int k : {-1, 0, 1})
+                    at(k * 9, h / 2 + 9 + (k == 0 ? 7 : 0), 4, 4, LIGHT, 45);
+            } else {
+                // orbs and other items: two rings and four rays
+                float radius = std::max(w, h) / 2 + 7;
+                for (int i = 0; i < 12; i++) {
+                    float ang = i * 0.5235988f;
+                    float size2 = i % 3 == 0 ? 6.f : 3.f;
+                    at(std::cos(ang) * radius, std::sin(ang) * radius, size2, size2, i % 3 == 0 ? LIGHT : LINE, 45);
+                }
+                for (int i : {-1, 1}) {
+                    at(i * (radius + 10), 0, 9, 1.5f, LINE);
+                    at(0, i * (radius + 10), 1.5f, 9, LINE);
+                }
             }
         }
+    }
+
+    static bool isSpeed(GameObject* o) {
+        int id = o->m_objectID;
+        return (id >= 200 && id <= 203) || id == 1334;
     }
 
     void onApply(CCObject*) {
@@ -197,7 +231,7 @@ class $modify(DecoUI, EditorUI) {
         std::set<Cell> picked, solid, used;
         auto consider = [&](GameObject* o) {
             // triggers are skipped
-            if (!o || o->m_editorLayer == DECO_LAYER || o->m_objectType == GameObjectType::Modifier) return;
+            if (!o || o->m_editorLayer == DECO_LAYER || (o->m_objectType == GameObjectType::Modifier && !isSpeed(o))) return;
             if (o->m_objectType == GameObjectType::Solid
                 && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
             blocks.push_back(o);
