@@ -1,41 +1,34 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <set>
 using namespace geode::prelude;
 
-// 12 palettes x 10 patterns = 120 styles
-struct Palette { char const* name; ccColor3B main, accent; };
-static Palette const PALETTES[12] = {
-    {"Neon",   {0,255,255},   {255,0,200}},
-    {"Hell",   {255,40,0},    {255,170,0}},
-    {"Ice",    {170,230,255}, {60,120,255}},
-    {"Forest", {60,190,80},   {190,255,120}},
-    {"Gold",   {255,200,40},  {255,245,180}},
-    {"Purple", {150,60,255},  {230,160,255}},
-    {"Candy",  {255,110,180}, {120,240,220}},
-    {"Ocean",  {0,90,200},    {0,210,190}},
-    {"Sunset", {255,100,80},  {130,50,160}},
-    {"Mono",   {255,255,255}, {110,110,110}},
-    {"Toxic",  {140,255,0},   {40,90,0}},
-    {"Blood",  {170,0,30},    {255,90,90}},
+// 12 themes x 10 motifs = 120 styles
+struct Theme { char const* name; ccColor3B line, light, body, far, bg; };
+static Theme const THEMES[12] = {
+    {"Amethyst", {215,180,255},{255,255,255},{75,45,105},{85,60,115},{35,22,48}},
+    {"Concrete", {235,235,235},{255,255,255},{75,75,75},{105,105,105},{135,135,135}},
+    {"Neon",     {0,255,255},  {255,0,200},  {15,25,60}, {30,60,110}, {8,8,28}},
+    {"Hell",     {255,90,30},  {255,200,60}, {70,12,8},  {95,25,15},  {35,5,5}},
+    {"Ice",      {200,240,255},{255,255,255},{45,95,150},{80,130,180},{30,60,100}},
+    {"Forest",   {140,230,110},{225,255,170},{25,70,40}, {40,85,55},  {12,35,22}},
+    {"Gold",     {255,210,80}, {255,250,200},{90,62,15}, {110,82,30}, {40,28,8}},
+    {"Candy",    {255,160,210},{170,255,240},{145,60,115},{175,95,150},{80,35,70}},
+    {"Ocean",    {60,190,255}, {120,255,220},{8,45,90},  {20,70,115}, {4,22,45}},
+    {"Mono",     {255,255,255},{190,190,190},{0,0,0},    {45,45,45},  {12,12,12}},
+    {"Toxic",    {170,255,30}, {240,255,150},{35,55,5},  {55,80,15},  {18,25,4}},
+    {"Blood",    {230,30,60},  {255,140,140},{50,0,10},  {80,10,25},  {22,0,6}},
 };
+static char const* MOTIFS[10] = {"Core","Window","Pillar","Beam","Rivets","Rune","Slits","Bricks","Cross","Gem"};
 
-// Pieces are squares: offset and scale relative to one block
-struct Piece { float x, y, sx, sy; bool accent; };
-static std::vector<Piece> const PATTERNS[10] = {
-    {{0,13,1,.1f,false},{0,-13,1,.1f,false},{-13,0,.1f,1,false},{13,0,.1f,1,false}}, // frame
-    {{0,13,1,.14f,false},{0,7,1,.05f,true}},                                        // top line
-    {{0,0,.35f,.35f,true}},                                                         // dot
-    {{0,7,.8f,.08f,false},{0,0,.8f,.08f,true},{0,-7,.8f,.08f,false}},               // stripes
-    {{-7,0,.08f,.8f,false},{0,0,.08f,.8f,true},{7,0,.08f,.8f,false}},               // bars
-    {{-9,9,.25f,.25f,false},{9,9,.25f,.25f,false},{-9,-9,.25f,.25f,false},{9,-9,.25f,.25f,false}},
-    {{0,0,.7f,.7f,false},{0,0,.4f,.4f,true}},                                       // core
-    {{0,0,.8f,.1f,false},{0,0,.1f,.8f,false},{0,0,.25f,.25f,true}},                 // cross
-    {{-7,7,.45f,.45f,false},{7,-7,.45f,.45f,true}},                                 // checker
-    {{-8,-8,.2f,.2f,true},{0,0,.2f,.2f,false},{8,8,.2f,.2f,true}},                  // diagonal
-};
-static char const* PATTERN_NAMES[10] = {"Frame","Topline","Dot","Stripes","Bars","Corners","Core","Cross","Checker","Diagonal"};
-
-static constexpr int SQUARE_ID = 211, MAIN_CH = 900, ACCENT_CH = 901, DECO_LAYER = 100;
+static constexpr int SQUARE = 211, DECO_LAYER = 100;
+static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
+using Cell = std::pair<int,int>;
+static Cell cellOf(CCPoint p) { return { (int)std::lround((p.x - 15) / 30), (int)std::lround((p.y - 15) / 30) }; }
+static unsigned hashCell(int x, int y) {
+    unsigned h = (unsigned)x * 73856093u ^ (unsigned)y * 19349663u;
+    return h ^ (h >> 13);
+}
 
 class $modify(DecoUI, EditorUI) {
     struct Fields { int style = 0; CCLabelBMFont* label = nullptr; };
@@ -52,11 +45,12 @@ class $modify(DecoUI, EditorUI) {
             btn->setPositionX(x);
             menu->addChild(btn);
         };
-        add("-10", -90, menu_selector(DecoUI::onBack10));
-        add("<", -55, menu_selector(DecoUI::onPrev));
-        add("Deco", 0, menu_selector(DecoUI::onApply));
-        add(">", 55, menu_selector(DecoUI::onNext));
-        add("+10", 90, menu_selector(DecoUI::onNext10));
+        add("-10", -100, menu_selector(DecoUI::onBack10));
+        add("<", -65, menu_selector(DecoUI::onPrev));
+        add("Deco", -15, menu_selector(DecoUI::onApply));
+        add(">", 35, menu_selector(DecoUI::onNext));
+        add("+10", 70, menu_selector(DecoUI::onNext10));
+        add("Clear", 125, menu_selector(DecoUI::onClear));
         m_fields->label = CCLabelBMFont::create("", "bigFont.fnt");
         m_fields->label->setScale(.35f);
         m_fields->label->setPositionY(-20);
@@ -69,7 +63,7 @@ class $modify(DecoUI, EditorUI) {
     void shift(int d) {
         int s = (m_fields->style + d + 120) % 120;
         m_fields->style = s;
-        auto text = fmt::format("{}/120 {} {}", s + 1, PALETTES[s / 10].name, PATTERN_NAMES[s % 10]);
+        auto text = fmt::format("{}/120 {} {}", s + 1, THEMES[s / 10].name, MOTIFS[s % 10]);
         m_fields->label->setString(text.c_str());
     }
     void onPrev(CCObject*) { shift(-1); }
@@ -83,36 +77,130 @@ class $modify(DecoUI, EditorUI) {
         action->m_fromColor = color;
     }
 
+    // removes everything on editor layer 100
+    void onClear(CCObject*) {
+        this->deselectAll();
+        std::vector<GameObject*> old;
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects))
+            if (o->m_editorLayer == DECO_LAYER) old.push_back(o);
+        for (auto o : old) m_editorLayer->removeObject(o, true);
+    }
+
+    // square piece: center, size in units (30 = one block), rotation
+    void put(CCPoint c, float w, float h, int ch, ZLayer z, int order, float rot = 0) {
+        auto obj = m_editorLayer->createObject(SQUARE, c, true);
+        if (!obj) return;
+        obj->updateCustomScaleX(w / 30);
+        obj->updateCustomScaleY(h / 30);
+        obj->setRotation(rot);
+        obj->m_isNoTouch = true;
+        obj->m_editorLayer = DECO_LAYER;
+        obj->m_zLayer = z;
+        obj->m_zOrder = order;
+        if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
+        if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
+    }
+
+    void motif(int m, CCPoint c) {
+        auto at = [&](float x, float y, float w, float h, int ch, float r = 0) {
+            put({c.x + x, c.y + y}, w, h, ch, ZLayer::T1, ch == LIGHT ? 3 : 2, r);
+        };
+        switch (m) {
+            case 0: at(0,0,12,12,LINE,45); at(0,0,8,8,BODY,45); at(0,0,3,3,LIGHT,45); break;
+            case 1: at(0,0,16,18,LINE); at(0,0,13,15,BODY); at(0,0,1.5f,15,LINE); at(0,0,13,1.5f,LINE); break;
+            case 2: at(0,0,8,22,LINE); at(0,0,5,22,BODY); at(0,11,14,3,LINE); at(0,-11,14,3,LINE); break;
+            case 3: at(0,0,30,7,LINE); at(0,0,30,4,BODY); at(0,0,4,4,LIGHT,45); break;
+            case 4: for (int x : {-8, 8}) for (int y : {-8, 8}) { at(x,y,4,4,LINE,45); at(x,y,1.5f,1.5f,LIGHT); } break;
+            case 5: at(0,0,14,14,LINE,45); at(0,0,11,11,BODY,45); at(0,0,2,12,LIGHT); at(0,3,8,2,LIGHT); break;
+            case 6: for (int x : {-7, 0, 7}) { at(x,0,3,18,LINE); at(x,0,1,14,LIGHT); } break;
+            case 7: at(0,5,30,1,LINE); at(0,-5,30,1,LINE); at(-6,10,1,10,LINE); at(7,0,1,10,LINE); at(-3,-10,1,10,LINE); break;
+            case 8: at(0,0,2,30,LINE,45); at(0,0,2,30,LINE,-45); at(0,0,7,7,BODY,45); at(0,0,3,3,LIGHT,45); break;
+            default: at(0,0,15,15,LINE,45); at(0,0,11,11,LIGHT,45); at(0,0,6,6,BODY,45); break;
+        }
+    }
+
     void onApply(CCObject*) {
         std::vector<GameObject*> blocks;
+        std::set<Cell> picked, solid, used;
         auto consider = [&](GameObject* o) {
-            if (o && o->m_objectType == GameObjectType::Solid && !o->m_isNoTouch) blocks.push_back(o);
+            if (o && o->m_objectType == GameObjectType::Solid && !o->m_isNoTouch
+                && picked.insert(cellOf(o->getPosition())).second) blocks.push_back(o);
         };
         if (m_selectedObject) consider(m_selectedObject);
         else if (m_selectedObjects) for (auto o : CCArrayExt<GameObject*>(m_selectedObjects)) consider(o);
-
         if (blocks.empty()) {
             FLAlertLayer::create("Free Deco", "Select some blocks first.", "OK")->show();
             return;
         }
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
+            if (o->m_editorLayer == DECO_LAYER) continue;
+            used.insert(cellOf(o->getPosition()));
+            if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
+        }
         int s = m_fields->style;
-        setChannel(MAIN_CH, PALETTES[s / 10].main);
-        setChannel(ACCENT_CH, PALETTES[s / 10].accent);
+        auto const& t = THEMES[s / 10];
+        setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
+        setChannel(FAR_CH, t.far); setChannel(BG_CH, t.bg);
 
+        Cell lo = *picked.begin(), hi = lo;
         for (auto block : blocks) {
-            auto pos = block->getPosition();
-            for (auto const& p : PATTERNS[s % 10]) {
-                auto obj = m_editorLayer->createObject(SQUARE_ID, {pos.x + p.x, pos.y + p.y}, true);
-                if (!obj) continue;
-                obj->updateCustomScaleX(p.sx);
-                obj->updateCustomScaleY(p.sy);
-                obj->m_isNoTouch = true;
-                obj->m_editorLayer = DECO_LAYER;
-                obj->m_zLayer = ZLayer::T1;
-                obj->m_zOrder = p.accent ? 2 : 1;
-                int ch = p.accent ? ACCENT_CH : MAIN_CH;
-                if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
-                if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
+            auto p = block->getPosition();
+            auto [x, y] = cellOf(p);
+            lo = {std::min(lo.first, x), std::min(lo.second, y)};
+            hi = {std::max(hi.first, x), std::max(hi.second, y)};
+            unsigned h = hashCell(x, y);
+            auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
+
+            put(p, 30, 30, BODY, ZLayer::T1, 1);
+            // double outline only on open sides
+            if (open(0,1))  { put({p.x, p.y+14}, 30, 2, LINE, ZLayer::T1, 4); put({p.x, p.y+10.5f}, 30, .8f, LIGHT, ZLayer::T1, 4); }
+            if (open(0,-1)) { put({p.x, p.y-14}, 30, 2, LINE, ZLayer::T1, 4); put({p.x, p.y-10.5f}, 30, .8f, LINE, ZLayer::T1, 4); }
+            if (open(-1,0)) { put({p.x-14, p.y}, 2, 30, LINE, ZLayer::T1, 4); put({p.x-10.5f, p.y}, .8f, 30, LINE, ZLayer::T1, 4); }
+            if (open(1,0))  { put({p.x+14, p.y}, 2, 30, LINE, ZLayer::T1, 4); put({p.x+10.5f, p.y}, .8f, 30, LINE, ZLayer::T1, 4); }
+
+            if (h % 3 != 0) motif(s % 10, p);
+
+            // crystals on top
+            if (open(0,1) && h % 4 == 0) {
+                for (int i = -1; i <= 1; i++) {
+                    float size = i == 0 ? 11 : 7;
+                    CCPoint c = {p.x + i * 8, p.y + 16};
+                    put(c, size, size, LINE, ZLayer::B1, 1, 45);
+                    put(c, size * .45f, size * .45f, LIGHT, ZLayer::B1, 2, 45);
+                }
+            }
+            // hanging chains
+            if (open(0,-1) && h % 5 == 1) {
+                int len = 2 + h % 3;
+                for (int i = 0; i < len; i++)
+                    put({p.x, p.y - 20 - i * 9}, 5, 5, FAR_CH, ZLayer::B2, 1, 45);
+                put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
+            }
+        }
+
+        // fill empty space around the selection
+        int x0 = lo.first - 3, x1 = hi.first + 3, y0 = std::max(0, lo.second - 3), y1 = hi.second + 3;
+        if ((x1 - x0) * (y1 - y0) > 4000) {
+            FLAlertLayer::create("Free Deco", "Area is too big for background. Select a smaller part.", "OK")->show();
+            return;
+        }
+        for (int x = x0; x <= x1; x++) {
+            float px = x * 30 + 15.f;
+            if (x % 4 == 0) put({px, (y0 + y1) * 15 + 15.f}, 1.5f, (y1 - y0 + 1) * 30.f, FAR_CH, ZLayer::B4, 1);
+            for (int y = y0; y <= y1; y++) {
+                if (used.count({x, y})) continue;
+                unsigned h = hashCell(x, y);
+                CCPoint c = {px + (int)(h % 17) - 8, y * 30 + 15.f + (int)((h / 17) % 17) - 8};
+                if (h % 11 == 0) {
+                    put(c, 20, 20, FAR_CH, ZLayer::B3, 1, 45);
+                    put(c, 16, 16, BG_CH, ZLayer::B3, 2, 45);
+                    put(c, 5, 5, FAR_CH, ZLayer::B3, 3, 45);
+                } else if (h % 7 == 0) {
+                    put(c, 3, 3, LIGHT, ZLayer::B2, 1, 45);
+                } else if (h % 13 == 0) {
+                    put(c, 8, 45, FAR_CH, ZLayer::B3, 1);
+                    put({c.x, c.y + 24}, 14, 4, FAR_CH, ZLayer::B3, 1);
+                }
             }
         }
     }
