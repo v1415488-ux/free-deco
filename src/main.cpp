@@ -76,9 +76,9 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void shift(int d) {
-        int st = (m_fields->style + d + 30) % 30;
+        int st = (m_fields->style + d + 60) % 60;
         m_fields->style = st;
-        auto text = fmt::format("{}/30 {}", st + 1, THEMES[st].name);
+        auto text = fmt::format("{}/60 {}{}", st + 1, THEMES[st / 2].name, st % 2 ? " Modern" : "");
         m_fields->label->setString(text.c_str());
     }
     void onPrev(CCObject*) { shift(-1); }
@@ -321,6 +321,54 @@ class $modify(DecoUI, EditorUI) {
         F(.75f, 1.5f, LINE);
     }
 
+    // the non-modern version of every theme: no neat frame, more texture
+    void drawClassic(int s, CCPoint p, unsigned h, bool U, bool D) {
+        int order = 2;
+        auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) {
+            put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
+        };
+        // sharp four-point shard instead of a soft diamond
+        auto G = [&](float x, float y, float size, int ch) {
+            R(x, y, size * .55f, size * .55f, ch, 45);
+            R(x, y, size * 1.6f, size * .18f, ch);
+            R(x, y, size * .18f, size * 1.6f, ch);
+        };
+        switch (s) {
+            case 0: for(int x:{-9,0,9}){R(x,-4+x%2,8,20,FAR_CH,x*2); R(x,4,4,14,LINE,x*2); G(x+x/4.f,11,4,LIGHT);} if(U) G(3,19,9,LINE); break;
+            case 1: G(-6,6,3,LIGHT); G(8,-3,2,LINE); G(1,-9,1.5f,LIGHT); G(-8,-5,9,FAR_CH); G(6,7,13,FAR_CH); G(6,7,7,LINE); G(4,9,3,LIGHT); break;
+            case 2: for(int i=0;i<4;i++) G((int)((h>>i)%19)-9,(int)((h>>(i+4))%19)-9,8+i,FAR_CH); R(-3,0,3,19,LINE,25); R(4,-5,2,12,LIGHT,-40); if(U){G(-7,15,8,LINE); G(6,15,11,LINE);} break;
+            case 3: R(-4,3,3,28,FAR_CH,40); R(7,-5,2,17,LIGHT,40); G(-6,-7,9,LINE); G(-6,-7,5,LIGHT); if(U){G(-8,15,10,LIGHT); G(5,15,13,LIGHT);} break;
+            case 4: for(int i=0;i<5;i++) G((int)((h>>i)%23)-11,(int)((h>>(i+5))%23)-11,11,i%2?FAR_CH:LINE); G(2,-1,4,LIGHT); if(D){R(-5,-22,1.5f,16,LINE,8); G(-6,-31,5,LINE);} break;
+            case 5: R(0,7,28,12,FAR_CH); R(-8,-8,12,14,FAR_CH); R(7,-8,14,14,FAR_CH); R(3,9,9,2,LINE,20); R(-9,-6,2,8,LINE,35); G(9,-9,3,LIGHT); break;
+            case 6: R(0,0,22,22,FAR_CH); R(0,0,12,12,LINE); R(0,0,8,8,BODY); for(int i:{-4,0,4}){R(i,14,1.5f,6,LINE); R(i,-14,1.5f,6,LINE); R(14,i,6,1.5f,LINE); R(-14,i,6,1.5f,LINE);} G(0,0,3,LIGHT); break;
+            case 7: for(int y:{-10,0,10}) for(int x:{-8,7}) R(x+(y?0:4),y,13,8,(x+y)%3?FAR_CH:LINE); if(U){R(0,22,2,14,LINE); R(6,26,11,7,LIGHT);} break;
+            case 8: for(int i=0;i<6;i++) R((int)((h>>i)%25)-12,(int)((h>>(i+6))%25)-12,6,2,i%2?LINE:LIGHT,i*55); if(U){R(0,21,2,14,LIGHT); G(0,31,12,LINE); G(0,31,6,LIGHT);} break;
+            case 9: G(-5,3,15,FAR_CH); G(8,-7,10,FAR_CH); G(6,8,5,LINE); G(6,8,3,BODY); G(-8,-9,3,LIGHT); if(U) for(int x:{-7,2}){R(x,21,3,14,LINE,x*3); G(x-2,29,5,LINE);} break;
+            case 10: R(0,8,30,7,FAR_CH); R(0,-6,7,22,FAR_CH); R(0,-6,3,22,LINE); R(0,2,12,3,LINE); for(int x:{-10,0,10}) G(x,8,3,LIGHT); break;
+            case 11: R(-3,-6,4,24,FAR_CH,-20); R(5,3,3,15,FAR_CH,45); for(int i=0;i<4;i++){float x=(int)((h>>i)%23)-11, y=(int)((h>>(i+4))%17)-4; G(x,y,8,LINE); G(x,y,2.5f,LIGHT);} break;
+            case 12: for(int y:{-9,0,9}) R((y?3:-3),y,26,2,FAR_CH,y/3.f); R(-6,2,5,13,LINE); R(-6,4,11,3,LINE); G(-6,10,4,LIGHT); G(8,-7,5,LIGHT); break;
+            case 13: R(0,-7,30,14,FAR_CH); for(int x:{-10,0,10}) G(x,0,11,FAR_CH); G(-4,-6,5,LINE); G(8,-9,3,LIGHT); if(U){R(5,19,3,10,LIGHT); G(5,26,11,LINE);} break;
+            case 14: R(0,0,6,30,FAR_CH); R(0,0,3,30,LINE); R(0,8,12,3,LINE); R(0,-8,12,3,LINE); for(int x:{-10,10}){R(x,0,7,7,LINE,45); R(x,0,7,7,LINE); G(x,0,3,LIGHT);} break;
+            case 15: for(int i=0;i<6;i++){float q=(int)((h>>i)%9)+2; G((int)((h>>(i+3))%27)-13,(int)((h>>(i+9))%27)-13,q,i%3?FAR_CH:LINE);} G(0,0,2,LIGHT); break;
+            case 16: R(0,0,20,20,FAR_CH,45); R(0,7,16,2,LINE); R(-6,0,2,14,LINE); R(6,-3,2,12,LIGHT); R(0,-8,12,2,LIGHT); G(0,0,4,LIGHT); break;
+            case 17: R(-5,-3,11,11,FAR_CH,45); R(7,7,8,8,FAR_CH,45); G(-7,8,2,LIGHT); G(8,-8,2.5f,LIGHT); if(U){G(-2,21,13,LIGHT); G(-2,31,8,LIGHT); G(-2,31,2,BODY);} break;
+            case 18: G(0,4,15,FAR_CH); R(0,-4,11,7,FAR_CH); G(-3,4,4,LINE); G(3,4,4,LINE); for(int x:{-3,0,3}) R(x,-5,1.5f,5,LINE); if(D){R(6,-21,2,12,LINE); G(6,-29,5,LINE);} break;
+            case 19: for(int x:{-7,6}){R(x,0,8,30,FAR_CH); R(x+1,3,2,14,LINE);} if(U){for(int i=0;i<3;i++) R(0,19+i*7,24-i*7,7,LINE); R(0,15,4,5,BODY);} break;
+            case 20: G(0,0,19,FAR_CH); for(int i=0;i<4;i++) R(0,0,6,21,i%2?LINE:LIGHT,i*45); G(0,0,9,BODY); G(0,0,4,LINE); break;
+            case 21: R(0,0,24,24,FAR_CH); R(-6,4,7,4,LINE); R(6,4,7,4,LINE); R(0,-7,12,2,LIGHT); for(int x:{-9,9}) R(x,-12,2,8,LINE); G(0,13,3,LIGHT); break;
+            case 22: for(int i=0;i<4;i++) R(0,-12+i*5,30-i*4,3,i%2?LINE:FAR_CH); G(-7,9,3,LIGHT); if(U){R(4,24,3,20,FAR_CH,8); for(int r:{-60,-25,25,60}) R(3+r*.1f,34,3,13,FAR_CH,r);} break;
+            case 23: G(0,0,16,FAR_CH); R(0,2,3,20,LINE); R(0,6,13,3,LINE); G(-10,-10,4,FAR_CH); G(10,9,4,FAR_CH); if(U){R(0,21,9,12,FAR_CH); G(0,27,9,FAR_CH); R(0,22,2,8,LINE); R(0,23,6,2,LINE);} break;
+            case 24: for(int i=0;i<3;i++){float y=8-i*8, x=i%2?5:-5; R(x,y,18,4,LINE); G(x-9,y,4,LIGHT); G(x+9,y,4,LINE);} break;
+            case 25: G(0,2,15,LINE); G(0,2,11,BODY); R(0,2,3,13,LIGHT); R(0,2,13,3,FAR_CH); R(-7,9,9,5,LIGHT,35); R(7,9,9,5,LIGHT,-35); G(-10,-10,5,FAR_CH); break;
+            case 26: R(0,0,18,12,LINE); R(0,8,12,4,LINE); for(int x:{-4,4}) R(x,2,3,4,BODY); for(int x:{-7,0,7}) R(x,-9,4,6,LINE); G(0,13,3,LIGHT); break;
+            case 27: R(0,0,9,30,LINE); for(int x:{-2,2}) R(x,0,1,26,FAR_CH); R(0,13,18,4,LIGHT); R(0,-13,18,4,LIGHT); for(int x:{-9,9}){G(x,11,6,LIGHT); G(x,-11,6,LIGHT);} break;
+            case 28: G(-6,6,12,FAR_CH); G(5,3,15,FAR_CH); G(0,7,10,FAR_CH); R(0,-6,3,9,LINE,35); R(-2,-11,3,8,LINE,-35); for(int x:{-10,9}) R(x,-8,1.5f,6,LIGHT,20); break;
+            case 29: R(0,0,22,26,FAR_CH); R(0,-8,14,8,FAR_CH,45); R(0,4,12,4,LINE); for(int x:{-5,0,5}) R(x,9,3,7,LINE); G(0,4,3,LIGHT); G(0,-7,6,LIGHT); break;
+        }
+        R(-8, 0, 1.5f, 17, FAR_CH, 35 + s % 4 * 12.f);
+        R(9, -3, 1.5f, 13, LINE, -50);
+    }
+
     void onApply(CCObject*) {
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid, used;
@@ -342,7 +390,8 @@ class $modify(DecoUI, EditorUI) {
             used.insert(cellOf(o->getPosition()));
             if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
         }
-        int s = m_fields->style;
+        int s = m_fields->style / 2;
+        bool modern = m_fields->style % 2;
         auto const& t = THEMES[s];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
         setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg);
@@ -358,7 +407,8 @@ class $modify(DecoUI, EditorUI) {
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
             put(p, 30, 30, BODY, ZLayer::T1, 1);
-            drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0));
+            if (modern) drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0));
+            else drawClassic(s, p, h, open(0,1), open(0,-1));
 
             // hanging chains
             if ((s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
