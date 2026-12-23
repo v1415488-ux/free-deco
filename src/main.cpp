@@ -274,7 +274,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     // every style is drawn by its own code
-    void block(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
+    void drawStyle(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
         int order = 2;
         auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) {
             put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
@@ -358,7 +358,7 @@ class $modify(DecoUI, EditorUI) {
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
             put(p, 30, 30, BODY, ZLayer::T1, 1);
-            block(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0));
+            drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0));
 
             // hanging chains
             if ((s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
