@@ -4,7 +4,7 @@
 using namespace geode::prelude;
 
 // 12 themes x 10 motifs = 120 styles
-struct Theme { char const* name; ccColor3B line, light, body, far, bg; };
+struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
 static Theme const THEMES[12] = {
     {"Amethyst", {215,180,255},{255,255,255},{75,45,105},{85,60,115},{35,22,48}},
     {"Concrete", {235,235,235},{255,255,255},{75,75,75},{105,105,105},{135,135,135}},
@@ -140,7 +140,7 @@ class $modify(DecoUI, EditorUI) {
         int s = m_fields->style;
         auto const& t = THEMES[s / 10];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
-        setChannel(FAR_CH, t.far); setChannel(BG_CH, t.bg);
+        setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg);
 
         Cell lo = *picked.begin(), hi = lo;
         for (auto block : blocks) {
