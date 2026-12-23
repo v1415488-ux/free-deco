@@ -21,6 +21,18 @@ static Theme const THEMES[12] = {
 };
 static char const* MOTIFS[10] = {"Core","Window","Pillar","Beam","Rivets","Rune","Slits","Bricks","Cross","Gem"};
 
+// 20 shape styles + 2 styles inspired by famous levels
+struct Style { char const* name; int motif, outline, top; };
+static Style const STYLES[22] = {
+    {"Classic",0,0,0}, {"Window",1,1,2}, {"Temple",2,5,3}, {"Factory",3,2,2}, {"Steel",4,3,1},
+    {"Magic",5,4,0},   {"Cyber",6,2,1},  {"Castle",7,1,2}, {"Runic",5,3,3},   {"Crystal",9,0,0},
+    {"Tech",3,3,1},    {"Ruins",7,2,0},  {"Shrine",2,4,3}, {"Laser",6,5,1},   {"Jewel",9,4,3},
+    {"Cross",8,0,2},   {"Vault",4,1,3},  {"Glass",1,5,0},  {"Signal",0,2,1},  {"Fortress",8,1,2},
+    {"Acheron-like",5,5,4}, {"Slaughter-like",8,3,5},
+};
+static Theme const ACHERON = {"", {255,40,40}, {255,190,170}, {18,0,4}, {75,5,12}, {28,0,5}};
+static Theme const SLAUGHTER = {"", {235,225,220}, {200,0,20}, {45,0,6}, {90,12,18}, {8,0,0}};
+
 static constexpr int SQUARE = 211, DECO_LAYER = 100;
 static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
 using Cell = std::pair<int,int>;
@@ -31,7 +43,7 @@ static unsigned hashCell(int x, int y) {
 }
 
 class $modify(DecoUI, EditorUI) {
-    struct Fields { int style = 0; CCLabelBMFont* label = nullptr; };
+    struct Fields { int style = 0; int color = 0; CCLabelBMFont* label = nullptr; };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
@@ -45,11 +57,10 @@ class $modify(DecoUI, EditorUI) {
             btn->setPositionX(x);
             menu->addChild(btn);
         };
-        add("-10", -100, menu_selector(DecoUI::onBack10));
-        add("<", -65, menu_selector(DecoUI::onPrev));
-        add("Deco", -15, menu_selector(DecoUI::onApply));
-        add(">", 35, menu_selector(DecoUI::onNext));
-        add("+10", 70, menu_selector(DecoUI::onNext10));
+        add("<", -100, menu_selector(DecoUI::onPrev));
+        add("Deco", -50, menu_selector(DecoUI::onApply));
+        add(">", 0, menu_selector(DecoUI::onNext));
+        add("Color", 55, menu_selector(DecoUI::onColor));
         add("Clear", 125, menu_selector(DecoUI::onClear));
         m_fields->label = CCLabelBMFont::create("", "bigFont.fnt");
         m_fields->label->setScale(.35f);
@@ -61,15 +72,15 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void shift(int d) {
-        int s = (m_fields->style + d + 120) % 120;
-        m_fields->style = s;
-        auto text = fmt::format("{}/120 {} {}", s + 1, THEMES[s / 10].name, MOTIFS[s % 10]);
+        int st = (m_fields->style + d + 22) % 22;
+        m_fields->style = st;
+        auto color = st < 20 ? THEMES[m_fields->color].name : "own colors";
+        auto text = fmt::format("{}/22 {} ({})", st + 1, STYLES[st].name, color);
         m_fields->label->setString(text.c_str());
     }
     void onPrev(CCObject*) { shift(-1); }
     void onNext(CCObject*) { shift(1); }
-    void onBack10(CCObject*) { shift(-10); }
-    void onNext10(CCObject*) { shift(10); }
+    void onColor(CCObject*) { m_fields->color = (m_fields->color + 1) % 12; shift(0); }
 
     void setChannel(int id, ccColor3B color) {
         auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
@@ -226,6 +237,58 @@ class $modify(DecoUI, EditorUI) {
         return (id >= 200 && id <= 203) || id == 1334;
     }
 
+    void edge(int type, CCPoint p, int nx, int ny) {
+        // along: position on the side, in: distance inward from the edge
+        auto at = [&](float along, float in, float len, float thick, int ch, float rot = 0) {
+            CCPoint c = {p.x + nx * (15 - in) + (ny ? along : 0), p.y + ny * (15 - in) + (nx ? along : 0)};
+            put(c, ny ? len : thick, ny ? thick : len, ch, ZLayer::T1, 4, rot);
+        };
+        switch (type) {
+            case 0: at(0,1,30,2,LINE); at(0,4.5f,30,.8f,LIGHT); break;
+            case 1: at(0,2.5f,30,5,LINE); at(0,2.5f,30,1.5f,BODY); break;
+            case 2: for (int k : {-10, 0, 10}) at(k,1.5f,7,3,LINE); at(0,5,30,.8f,LINE); break;
+            case 3: for (int k : {-11, 11}) { at(k,1.5f,8,3,LINE); at(k,6,2,2,LIGHT); } at(0,1,14,1,LINE); break;
+            case 4: for (int k : {-10, 0, 10}) at(k,3,4.5f,4.5f,k ? LINE : LIGHT,45); break;
+            default: at(0,.5f,30,1,LINE); at(0,3.5f,30,1,LIGHT); at(0,6.5f,30,1,LINE); break;
+        }
+    }
+
+    void ornament(int type, CCPoint p) {
+        auto at = [&](float x, float y, float w, float h, int ch, float rot = 0) {
+            put({p.x + x, p.y + 15 + y}, w, h, ch, ZLayer::B1, ch == LIGHT ? 2 : 1, rot);
+        };
+        switch (type) {
+            case 0: // crystals
+                for (int i : {-1, 0, 1}) {
+                    float size = i ? 7.f : 11.f;
+                    at(i * 8, 1, size, size, LINE, 45);
+                    at(i * 8, 1, size * .45f, size * .45f, LIGHT, 45);
+                }
+                break;
+            case 1: // antenna
+                at(0, 10, 2, 20, LINE); at(0, 13, 12, 1.5f, LINE); at(0, 22, 6, 6, LIGHT, 45);
+                break;
+            case 2: // battlements
+                for (int x : {-10, 10}) { at(x, 5, 8, 10, BODY); at(x, 11, 10, 2.5f, LINE); at(x, 5, 2, 5, LIGHT); }
+                break;
+            case 4: // tall horns
+                for (int i : {-1, 1}) {
+                    at(i * 7, 7, 4, 16, LINE, i * 20);
+                    at(i * 12, 17, 2.5f, 10, LIGHT, i * 40);
+                }
+                at(0, 6, 9, 9, BODY, 45); at(0, 6, 4, 4, LIGHT, 45);
+                break;
+            case 5: // hooks and ribs
+                at(0, 9, 3, 18, LINE); at(5, 18, 12, 3, LINE); at(10, 14, 3, 8, LIGHT);
+                for (int x : {-9, 9}) at(x, 4, 2.5f, 10, LINE, x > 0 ? -30 : 30);
+                break;
+            default: // arch
+                at(-9, 5, 2, 10, LINE); at(9, 5, 2, 10, LINE);
+                at(-5, 12, 11, 2, LINE, -35); at(5, 12, 11, 2, LINE, 35); at(0, 8, 5, 5, LIGHT, 45);
+                break;
+        }
+    }
+
     void onApply(CCObject*) {
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid, used;
@@ -248,7 +311,7 @@ class $modify(DecoUI, EditorUI) {
             if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
         }
         int s = m_fields->style;
-        auto const& t = THEMES[s / 10];
+        auto const& t = s == 20 ? ACHERON : s == 21 ? SLAUGHTER : THEMES[m_fields->color];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
         setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg);
 
@@ -263,23 +326,15 @@ class $modify(DecoUI, EditorUI) {
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
             put(p, 30, 30, BODY, ZLayer::T1, 1);
-            // double outline only on open sides
-            if (open(0,1))  { put({p.x, p.y+14}, 30, 2, LINE, ZLayer::T1, 4); put({p.x, p.y+10.5f}, 30, .8f, LIGHT, ZLayer::T1, 4); }
-            if (open(0,-1)) { put({p.x, p.y-14}, 30, 2, LINE, ZLayer::T1, 4); put({p.x, p.y-10.5f}, 30, .8f, LINE, ZLayer::T1, 4); }
-            if (open(-1,0)) { put({p.x-14, p.y}, 2, 30, LINE, ZLayer::T1, 4); put({p.x-10.5f, p.y}, .8f, 30, LINE, ZLayer::T1, 4); }
-            if (open(1,0))  { put({p.x+14, p.y}, 2, 30, LINE, ZLayer::T1, 4); put({p.x+10.5f, p.y}, .8f, 30, LINE, ZLayer::T1, 4); }
+            // 6 outline types, only on open sides
+            int outline = STYLES[s].outline;
+            for (auto [nx, ny] : {std::pair{0,1}, std::pair{0,-1}, std::pair{-1,0}, std::pair{1,0}})
+                if (open(nx, ny)) edge(outline, p, nx, ny);
 
-            if (h % 3 != 0) motif(s % 10, p);
+            if (h % 3 != 0) motif(STYLES[s].motif, p);
 
-            // crystals on top
-            if (open(0,1) && h % 4 == 0) {
-                for (int i = -1; i <= 1; i++) {
-                    float size = i == 0 ? 11 : 7;
-                    CCPoint c = {p.x + i * 8, p.y + 16};
-                    put(c, size, size, LINE, ZLayer::B1, 1, 45);
-                    put(c, size * .45f, size * .45f, LIGHT, ZLayer::B1, 2, 45);
-                }
-            }
+            // 4 kinds of top ornaments
+            if (open(0,1) && h % (s < 20 ? 4 : 2) == 0) ornament(STYLES[s].top, p);
             // hanging chains
             if (open(0,-1) && h % 5 == 1) {
                 int len = 2 + h % 3;
