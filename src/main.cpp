@@ -130,14 +130,56 @@ class $modify(DecoUI, EditorUI) {
             CCPoint c = {p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)};
             put(c, w, h, ch, ZLayer::B1, ch == LIGHT ? 3 : 2, o->getRotation() + r);
         };
-        if (type == GameObjectType::Hazard || type == GameObjectType::AnimatedHazard) {
-            at(0, -14, 30, 3, LINE);
-            at(0, -18, 24, 4, BODY);
-            for (int x : {-9, 0, 9}) at(x, -20, 5, 5, FAR_CH, 45);
-            at(0, -14, 5, 5, LIGHT, 45);
+        bool hazard = type == GameObjectType::Hazard || type == GameObjectType::AnimatedHazard;
+        if (hazard && (o->m_objectRadius > 0 || type == GameObjectType::AnimatedHazard)) {
+            // saws and monsters: ring around the hitbox
+            float scale = std::abs(o->getScaleX());
+            float radius = o->m_objectRadius > 0 ? o->m_objectRadius * scale
+                                                 : o->getContentSize().width * scale / 2;
+            int count = std::clamp((int)(radius / 3), 8, 28);
+            for (int i = 0; i < count; i++) {
+                float ang = i * 6.2831853f / count;
+                float deg = -ang * 57.29578f;
+                CCPoint outer = {p.x + std::cos(ang) * (radius + 5), p.y + std::sin(ang) * (radius + 5)};
+                put(outer, 6, 6, i % 2 ? LINE : LIGHT, ZLayer::B1, 3, deg + 45);
+                CCPoint ring = {p.x + std::cos(ang) * radius, p.y + std::sin(ang) * radius};
+                put(ring, 3, radius * 6.3f / count, BODY, ZLayer::B1, 2, deg);
+            }
+            put(p, 8, 8, LINE, ZLayer::T1, 4, 45);
+            put(p, 4, 4, LIGHT, ZLayer::T1, 5, 45);
+        } else if (hazard) {
+            auto size = o->getContentSize();
+            float kx = size.width * std::abs(o->getScaleX()) / 30;
+            float ky = size.height * std::abs(o->getScaleY()) / 30;
+            auto top = [&](float x, float y, float w, float h, int ch, int order, float r = 0) {
+                y *= ky * flip;
+                x *= kx;
+                CCPoint c = {p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)};
+                put(c, w, h, ch, ZLayer::T1, order, o->getRotation() + r * flip);
+            };
+            // body from strips that get narrower to the tip
+            for (int i = 0; i < 7; i++)
+                top(0, -13 + i * 4, (26 - i * 4) * kx, 4.2f * ky, BODY, 1);
+            float len = std::hypot(15 * kx, 30 * ky);
+            float deg = std::atan2(30 * ky, 15 * kx) * 57.29578f;
+            top(-7.5f, 0, len, 2, LINE, 4, -deg);
+            top(7.5f, 0, len, 2, LINE, 4, deg);
+            top(0, -14, 30 * kx, 2, LINE, 4);
+            top(0, -5, 8 * kx, 8 * ky, LINE, 3, 45);
+            top(0, -5, 4 * kx, 4 * ky, LIGHT, 5, 45);
+            at(0, -19, 22, 3, FAR_CH);
         } else if (type == GameObjectType::Slope) {
-            for (int x : {-12, 12}) { at(x, -17, 7, 7, LINE, 45); at(x, -17, 3, 3, LIGHT, 45); }
-            at(0, -17, 20, 1.5f, LINE);
+            // outline along the diagonal
+            auto size = o->getContentSize();
+            float w = size.width * std::abs(o->getScaleX());
+            float h = size.height * std::abs(o->getScaleY());
+            float fx = o->isFlipX() ? -1.f : 1.f;
+            float len = std::hypot(w, h);
+            float turn = o->getRotation() - std::atan2(h, w) * 57.29578f * fx * flip;
+            put(p, len, 2.5f, LINE, ZLayer::T1, 4, turn);
+            put(p, len * .7f, 1, LIGHT, ZLayer::T1, 5, turn);
+            for (float k : {-.5f, 0.f, .5f})
+                at(k * w * fx, k * h, 6, 6, k == 0 ? LIGHT : LINE, 45);
         } else if (type == GameObjectType::Decoration) {
             at(0, 0, 9, 9, FAR_CH, 45);
         } else {
