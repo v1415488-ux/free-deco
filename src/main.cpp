@@ -228,6 +228,8 @@ class $modify(DecoUI, EditorUI) {
                 CCPoint c = {p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)};
                 put(c, w, h, ch, ZLayer::T1, order, o->getRotation() + r * flip);
             };
+            bool clean = m_fields->style < 180 && m_fields->style % 6 == 1;
+            if (clean) {
             // body from strips that get narrower to the tip
             for (int i = 0; i < 7; i++)
                 top(0, -13 + i * 4, (26 - i * 4) * kx, 4.2f * ky, BODY, 1);
@@ -238,6 +240,24 @@ class $modify(DecoUI, EditorUI) {
             top(0, -14, 30 * kx, 2, LINE, 4);
             top(0, -5, 8 * kx, 8 * ky, LINE, 3, 45);
             top(0, -5, 4 * kx, 4 * ky, LIGHT, 5, 45);
+            } else {
+                // edgy spike: dark core, blade edges, barbs; 4 variants by theme
+                int v = themeIndex() % 4;
+                for (int i = 0; i < 7; i++)
+                    top(0, -13 + i * 4, (24 - i * 3.8f) * kx, 4.2f * ky, FAR_CH, 1);
+                for (int side : {-1, 1}) {
+                    float deg2 = std::atan2(34 * ky, 14 * kx) * 57.29578f;
+                    top(side * 7, 2, std::hypot(14 * kx, 34 * ky), 3, LINE, 4, side * deg2);
+                    if (v == 0) { top(side * 13, -7, 10 * kx, 2.5f, LINE, 5, -side * 35); top(side * 10, 2, 7 * kx, 2, LIGHT, 5, -side * 35); }
+                    if (v == 1) top(side * 15, -5, 2.5f, 18 * ky, LINE, 3, side * 22);
+                    if (v == 2) for (int k : {0, 1}) top(side * (11 - k * 4), -8 + k * 9, 6 * kx, 6 * ky, LINE, 2, 45);
+                    if (v == 3) top(side * 9, -11, 18 * kx, 2, LIGHT, 5, side * 28);
+                }
+                top(0, 20, 2, 9 * ky, LIGHT, 6);
+                top(0, -4, 2, 16 * ky, LIGHT, 5);
+                top(0, -9, 9 * kx, 2, LINE, 5, 25);
+                top(0, -14, 32 * kx, 3.5f, LINE, 6);
+            }
             at(0, -19, 22, 3, FAR_CH);
         } else if (type == GameObjectType::Slope) {
             // outline along the diagonal
