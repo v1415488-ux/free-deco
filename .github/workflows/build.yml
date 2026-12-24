@@ -1,28 +1,41 @@
-name: Build
-on: [push, workflow_dispatch]
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest }
-          - { os: ubuntu-latest, target: Android64 }
-          - { os: ubuntu-latest, target: Android32 }
+          - os: windows-latest
+            target: Windows
+          - os: ubuntu-latest
+            target: Android64
+          - os: ubuntu-latest
+            target: Android32
+          - os: macos-latest
+            target: iOS
+
     runs-on: ${{ matrix.os }}
+    name: build (${{ matrix.os }}, ${{ matrix.target }})
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: geode-sdk/build-geode-mod@main
         with:
           target: ${{ matrix.target }}
           combine: true
+
   package:
     needs: build
     runs-on: ubuntu-latest
+    name: package
     steps:
-      - uses: geode-sdk/build-geode-mod/combine@main
-        id: c
-      - uses: actions/upload-artifact@v4
+      - uses: geode-sdk/build-geode-mod@main
         with:
-          name: free-deco
-          path: ${{ steps.c.outputs.build-output }}
+          combine: true
+          target: all
