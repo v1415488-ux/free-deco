@@ -511,9 +511,27 @@ class $modify(DecoUI, EditorUI) {
         return obj;
     }
 
+    // Плотная заливка блока для обычного стиля (kind == 0)
+    void fillBlock(CCPoint p) {
+        // Базовая заливка тела
+        put(p, 30, 30, BODY, ZLayer::T1, 0);
+        // Плотные внутренние панели (без пустот)
+        put(p, 26, 26, BODY, ZLayer::T1, 1);
+        put(p, 22, 22, FAR_CH, ZLayer::T1, 2);
+        put(p, 18, 18, BODY, ZLayer::T1, 3);
+        // Плотная сетка/крест
+        put({p.x, p.y}, 26, 2, LINE, ZLayer::T1, 4);
+        put({p.x, p.y}, 2, 26, LINE, ZLayer::T1, 4);
+        put({p.x, p.y}, 14, 14, LINE, ZLayer::T1, 5, 45);
+        put({p.x, p.y}, 8, 8, LIGHT, ZLayer::T1, 6, 45);
+        // Угловые уплотнители
+        for (int dx : {-10, 10}) for (int dy : {-10, 10})
+            put({p.x + dx, p.y + dy}, 6, 6, LINE, ZLayer::T1, 7, 45);
+    }
+
     void drawClassic(int s, CCPoint p, unsigned h, bool U, bool D) {
+        fillBlock(p);
         auto const& set = SETS[s % 32];
-        put(p, 30, 30, BODY, ZLayer::T1, 1);
         item(set.face, p, h % 3 ? 28.f : 20.f, 0);
         if (U && h % 2 == 0) item(set.top, p, 30, 1);
         if (D && h % 3 == 0) item(set.hang, p, 30, -1);
