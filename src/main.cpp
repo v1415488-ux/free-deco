@@ -6,7 +6,7 @@
 using namespace geode::prelude;
 
 struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
-static Theme const THEMES[40] = {
+static Theme const THEMES[] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
     {"Lava", {255,106,0}, {255,224,102}, {42,10,5}, {107,26,8}, {28,5,2}},
@@ -47,8 +47,6 @@ static Theme const THEMES[40] = {
     {"Mint", {120,255,200}, {240,255,250}, {30,90,70}, {50,130,100}, {12,40,30}},
     {"Magma", {255,80,40}, {255,200,120}, {48,12,8}, {90,24,12}, {20,6,4}},
     {"Cobalt", {80,160,255}, {220,240,255}, {12,32,88}, {24,56,128}, {4,12,40}},
-    {"Midnight", {140,140,255}, {255,255,255}, {8,8,40}, {20,20,80}, {2,2,14}},
-    {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
 };
 
 static constexpr int SQUARE = 211, DECO_LAYER = 100;
@@ -520,7 +518,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void deluxe(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
-        bool snow = s == 40;
+        bool snow = s == 41;
         auto R = [&](float x, float y, float w, float hh, int ch, int order, float rot = 0, ZLayer z = ZLayer::T1) {
             put({p.x + x, p.y + y}, w, hh, ch, z, order, rot);
         };
