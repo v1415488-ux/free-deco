@@ -1,4 +1,4 @@
-#include <Geode/Geode.hpp>
+    #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <set>
 #include <algorithm>
@@ -60,8 +60,35 @@ static unsigned hashCell(int x, int y) {
     return h ^ (h >> 13);
 }
 
+// HSV → RGB (h 0..360, s/v 0..1)
+static ccColor3B hsv(float h, float s, float v) {
+    h = std::fmod(h, 360.f); if (h < 0) h += 360.f;
+    float c = v * s;
+    float x = c * (1.f - std::fabs(std::fmod(h / 60.f, 2.f) - 1.f));
+    float m = v - c;
+    float r=0,g=0,b=0;
+    if (h < 60) { r=c; g=x; }
+    else if (h < 120) { r=x; g=c; }
+    else if (h < 180) { g=c; b=x; }
+    else if (h < 240) { g=x; b=c; }
+    else if (h < 300) { r=x; b=c; }
+    else { r=c; b=x; }
+    return ccc3((GLubyte)((r+m)*255), (GLubyte)((g+m)*255), (GLubyte)((b+m)*255));
+}
+
 class $modify(DecoUI, EditorUI) {
-    struct Fields { int style = 0; bool bg = false; CCNode* panel = nullptr; CCNode* art = nullptr; CCNode* drawing = nullptr; CCLabelBMFont* label = nullptr; };
+    struct Fields {
+        int style = 0;
+        bool bg = false;
+        bool customColor = false;
+        float hue = 200.f, sat = .8f, val = .9f;
+        CCNode* panel = nullptr;
+        CCNode* art = nullptr;
+        CCNode* drawing = nullptr;
+        CCLabelBMFont* label = nullptr;
+        CCLabelBMFont* colorLabel = nullptr;
+        CCLayerColor* colorSwatch = nullptr;
+    };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
@@ -80,55 +107,85 @@ class $modify(DecoUI, EditorUI) {
         this->addChild(open, 100);
 
         auto panel = CCNode::create();
-        auto back = CCLayerColor::create(ccc4(20, 14, 40, 235), 320, 210);
-        back->setPosition({cx - 160, cy - 105});
+        auto back = CCLayerColor::create(ccc4(20, 14, 40, 235), 340, 240);
+        back->setPosition({cx - 170, cy - 120});
         panel->addChild(back);
         auto art = CCNode::create();
-        art->setPosition({cx - 45, cy + 20});
+        art->setPosition({cx - 45, cy + 30});
         panel->addChild(art, 1);
         auto label = CCLabelBMFont::create("", "bigFont.fnt");
         label->setScale(.4f);
-        label->setPosition({cx, cy + 88});
+        label->setPosition({cx, cy + 98});
         panel->addChild(label, 2);
+        auto colorLabel = CCLabelBMFont::create("Color: OFF", "bigFont.fnt");
+        colorLabel->setScale(.35f);
+        colorLabel->setPosition({cx, cy + 78});
+        panel->addChild(colorLabel, 2);
+        auto swatch = CCLayerColor::create(ccc4(255,255,255,255), 40, 12);
+        swatch->setPosition({cx + 110, cy + 74});
+        panel->addChild(swatch, 3);
+
         auto menu = CCMenu::create();
         menu->setPosition({cx, cy});
-        button(menu, "<", {-135, 20}, .7f, menu_selector(DecoUI::onPrev));
-        button(menu, ">", {135, 20}, .7f, menu_selector(DecoUI::onNext));
-        button(menu, "-10", {-100, -45}, .6f, menu_selector(DecoUI::onBack10));
+        button(menu, "<", {-145, 20}, .7f, menu_selector(DecoUI::onPrev));
+        button(menu, ">", {145, 20}, .7f, menu_selector(DecoUI::onNext));
+        button(menu, "-10", {-110, -45}, .6f, menu_selector(DecoUI::onBack10));
         button(menu, "Random", {0, -45}, .6f, menu_selector(DecoUI::onRandom));
-        button(menu, "+10", {100, -45}, .6f, menu_selector(DecoUI::onNext10));
-        button(menu, "Deco", {-95, -82}, .7f, menu_selector(DecoUI::onApply));
+        button(menu, "+10", {110, -45}, .6f, menu_selector(DecoUI::onNext10));
+        button(menu, "Deco", {-105, -82}, .7f, menu_selector(DecoUI::onApply));
         button(menu, "Clear", {0, -82}, .7f, menu_selector(DecoUI::onClear));
-        button(menu, "BG", {65, -82}, .7f, menu_selector(DecoUI::onBackground));
-        button(menu, "X", {125, -82}, .7f, menu_selector(DecoUI::onToggle));
+        button(menu, "Color", {105, -82}, .7f, menu_selector(DecoUI::onColorToggle));
+        button(menu, "Pop", {-105, -110}, .7f, menu_selector(DecoUI::onPop));
+        button(menu, "H-", {-35, -110}, .6f, menu_selector(DecoUI::onHueMinus));
+        button(menu, "H+", {35, -110}, .6f, menu_selector(DecoUI::onHuePlus));
+        button(menu, "S-", {-105, -138}, .6f, menu_selector(DecoUI::onSatMinus));
+        button(menu, "S+", {-35, -138}, .6f, menu_selector(DecoUI::onSatPlus));
+        button(menu, "V-", {35, -138}, .6f, menu_selector(DecoUI::onValMinus));
+        button(menu, "V+", {105, -138}, .6f, menu_selector(DecoUI::onValPlus));
+        button(menu, "X", {145, 20}, .7f, menu_selector(DecoUI::onToggle));
         panel->addChild(menu, 3);
         panel->setVisible(false);
         this->addChild(panel, 200);
         m_fields->panel = panel;
         m_fields->art = art;
         m_fields->label = label;
+        m_fields->colorLabel = colorLabel;
+        m_fields->colorSwatch = swatch;
         shift(0);
         return true;
     }
 
     void onToggle(CCObject*) { m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
-    void onBackground(CCObject*) {
-        FLAlertLayer::create("Free Deco", "Background disabled.", "OK")->show();
-    }
+    void onBackground(CCObject*) { FLAlertLayer::create("Free Deco", "Background disabled.", "OK")->show(); }
 
     int themeIndex() { int st = m_fields->style; return st < 240 ? st / 6 : 40 + st - 240; }
 
-    ccColor3B tint(ccColor3B c) {
+    ccColor3B baseTint(ccColor3B c) {
+        if (m_fields->customColor) {
+            float bright = (c.r + c.g + c.b) / (3.f * 255.f);
+            float v = std::clamp(m_fields->val * (0.55f + 0.45f * bright), 0.f, 1.f);
+            float s = std::clamp(m_fields->sat * (0.6f + 0.4f * bright), 0.f, 1.f);
+            return hsv(m_fields->hue, s, v);
+        }
         int kind = m_fields->style < 240 ? m_fields->style % 6 : 0;
         if (kind == 4) return ccc3(c.r / 2, c.g / 2, c.b * 3 / 4);
         if (kind == 5) return ccc3(255 - c.r, 255 - c.g, 255 - c.b);
         return c;
     }
 
+    void updateSwatch() {
+        auto col = hsv(m_fields->hue, m_fields->sat, m_fields->val);
+        m_fields->colorSwatch->setColor(col);
+        m_fields->colorLabel->setString(m_fields->customColor
+            ? fmt::format("Color: ON  H{} S{} V{}", (int)m_fields->hue, (int)(m_fields->sat*100), (int)(m_fields->val*100)).c_str()
+            : "Color: OFF");
+    }
+
     void preview() {
         m_fields->art->removeAllChildren();
         int s = themeIndex();
-        auto back = CCLayerColor::create(ccc4(tint(THEMES[s].bg).r, tint(THEMES[s].bg).g, tint(THEMES[s].bg).b, 255), 150, 90);
+        auto bg = baseTint(THEMES[s].bg);
+        auto back = CCLayerColor::create(ccc4(bg.r, bg.g, bg.b, 255), 150, 90);
         back->setPosition({-30, -38});
         m_fields->art->addChild(back);
         m_fields->drawing = m_fields->art;
@@ -140,6 +197,7 @@ class $modify(DecoUI, EditorUI) {
             else drawStyle(s, p, hashCell(x + 2, 3), true, true, x == 0, x == 2);
         }
         m_fields->drawing = nullptr;
+        updateSwatch();
     }
 
     void shift(int d) {
@@ -156,10 +214,20 @@ class $modify(DecoUI, EditorUI) {
     void onNext10(CCObject*) { shift(10); }
     void onRandom(CCObject*) { shift(1 + std::rand() % 241); }
 
+    void onPop(CCObject*) { shift(1 + std::rand() % 241); }
+
+    void onColorToggle(CCObject*) { m_fields->customColor = !m_fields->customColor; updateSwatch(); preview(); }
+    void onHueMinus(CCObject*) { m_fields->hue -= 15.f; if (m_fields->hue < 0) m_fields->hue += 360.f; updateSwatch(); preview(); }
+    void onHuePlus(CCObject*) { m_fields->hue += 15.f; if (m_fields->hue >= 360.f) m_fields->hue -= 360.f; updateSwatch(); preview(); }
+    void onSatMinus(CCObject*) { m_fields->sat = std::max(0.f, m_fields->sat - .05f); updateSwatch(); preview(); }
+    void onSatPlus(CCObject*) { m_fields->sat = std::min(1.f, m_fields->sat + .05f); updateSwatch(); preview(); }
+    void onValMinus(CCObject*) { m_fields->val = std::max(.1f, m_fields->val - .05f); updateSwatch(); preview(); }
+    void onValPlus(CCObject*) { m_fields->val = std::min(1.f, m_fields->val + .05f); updateSwatch(); preview(); }
+
     void setChannel(int id, ccColor3B color) {
         auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
-        action->m_color = tint(color);
-        action->m_fromColor = tint(color);
+        action->m_color = baseTint(color);
+        action->m_fromColor = baseTint(color);
     }
 
     void onClear(CCObject*) {
@@ -173,7 +241,8 @@ class $modify(DecoUI, EditorUI) {
     void put(CCPoint c, float w, float h, int ch, ZLayer z, int order, float rot = 0) {
         if (m_fields->drawing) {
             auto const& t = THEMES[themeIndex()];
-            ccColor3B col = tint(ch == LINE ? t.line : ch == LIGHT ? t.light : ch == BODY ? t.body : ch == FAR_CH ? t.back : t.bg);
+            ccColor3B raw = ch == LINE ? t.line : ch == LIGHT ? t.light : ch == BODY ? t.body : ch == FAR_CH ? t.back : t.bg;
+            auto col = baseTint(raw);
             auto rect = CCLayerColor::create(ccc4(col.r, col.g, col.b, 255), w, h);
             rect->ignoreAnchorPointForPosition(false);
             rect->setAnchorPoint({.5f, .5f});
@@ -511,20 +580,15 @@ class $modify(DecoUI, EditorUI) {
         return obj;
     }
 
-    // Плотная заливка блока для обычного стиля (kind == 0)
     void fillBlock(CCPoint p) {
-        // Базовая заливка тела
         put(p, 30, 30, BODY, ZLayer::T1, 0);
-        // Плотные внутренние панели (без пустот)
         put(p, 26, 26, BODY, ZLayer::T1, 1);
         put(p, 22, 22, FAR_CH, ZLayer::T1, 2);
         put(p, 18, 18, BODY, ZLayer::T1, 3);
-        // Плотная сетка/крест
         put({p.x, p.y}, 26, 2, LINE, ZLayer::T1, 4);
         put({p.x, p.y}, 2, 26, LINE, ZLayer::T1, 4);
         put({p.x, p.y}, 14, 14, LINE, ZLayer::T1, 5, 45);
         put({p.x, p.y}, 8, 8, LIGHT, ZLayer::T1, 6, 45);
-        // Угловые уплотнители
         for (int dx : {-10, 10}) for (int dy : {-10, 10})
             put({p.x + dx, p.y + dy}, 6, 6, LINE, ZLayer::T1, 7, 45);
     }
