@@ -36,8 +36,8 @@ static Theme const THEMES[32] = {
     {"Marble", {244,244,244}, {212,175,55}, {184,188,196}, {138,142,152}, {58,60,68}},
     {"Thunder", {255,240,0}, {255,255,255}, {26,32,56}, {48,58,96}, {10,14,28}},
     {"Royal", {255,215,0}, {255,255,255}, {58,10,90}, {88,32,122}, {26,4,48}},
-    {"Acheron-like 3D", {232,220,220}, {255,255,255}, {62,48,52}, {24,17,20}, {82,58,60}},
-    {"Snow 3D", {245,252,255}, {170,230,255}, {74,108,150}, {36,62,100}, {104,146,190}},
+    {"Acheron-like", {232,220,220}, {255,255,255}, {62,48,52}, {24,17,20}, {82,58,60}},
+    {"Snow Deluxe", {245,252,255}, {170,230,255}, {74,108,150}, {36,62,100}, {104,146,190}},
 };
 
 static constexpr int SQUARE = 211, DECO_LAYER = 100;
@@ -190,6 +190,49 @@ class $modify(DecoUI, EditorUI) {
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
     }
 
+    // one neat spike design per theme
+    template <class Fn> static void spikeArt(int theme, Fn R) {
+        auto D = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45.f); };
+        auto line = [&](float x, float y, float w, float h, int ch, float r = 0) { R(x, y, w, h, ch, r); };
+        {
+            auto R = line;
+            switch (theme) {
+                case 0: D(0,-7,6,LIGHT); D(-5,-10,3,LINE); D(5,-10,3,LINE); break;
+                case 1: D(0,-6,7,LINE); R(0,-6,15,1,LIGHT,-25); D(0,4,2,LIGHT); break;
+                case 2: R(-2,-9,1.5f,9,LINE,30); R(1,-3,1.5f,9,LIGHT,-30); R(-1,3,1.5f,7,LINE,30); break;
+                case 3: for(int i=0;i<3;i++) R(0,-6,1.2f,11,LIGHT,i*60); break;
+                case 4: R(0,-4,1.5f,18,LINE); R(-3,-6,7,1.5f,LINE,35); R(3,-2,6,1.5f,LINE,-35); break;
+                case 5: R(0,-10,16,2,LINE); R(0,-6,11,2,LINE); R(0,-2,7,2,LINE); D(0,4,3,LIGHT); break;
+                case 6: R(0,-6,1.2f,14,LINE); R(-3,-9,6,1.2f,LINE); D(-6,-9,3,LIGHT); D(0,2,3,LIGHT); break;
+                case 7: R(0,-10,18,1,LINE); R(0,-4,11,1,LINE); R(-3,-7,1,6,LINE); R(3,-12,1,4,LINE); R(0,-1,1,6,LINE); break;
+                case 8: R(0,-10,17,2.5f,LIGHT); R(0,-4,11,2.5f,LINE); R(0,2,6,2.5f,LIGHT); break;
+                case 9: for(int x:{-6,0,6}) R(x,-9,7,1.5f,LINE,x==0?-20:20); D(0,-1,3,LIGHT); break;
+                case 10: for(int x:{-6,0,6}) R(x,-10,2.5f,8,LINE,35); D(0,0,4,LIGHT); break;
+                case 11: for(int i=0;i<5;i++) D(4*std::cos(i*1.2566f),-6+4*std::sin(i*1.2566f),3,LINE); D(0,-6,2.5f,LIGHT); break;
+                case 12: D(0,-7,6,LIGHT); for(int i=0;i<4;i++) R(0,-7,1,13,LINE,i*45+22); break;
+                case 13: D(-4,-9,5,LINE); D(3,-6,3.5f,LIGHT); D(0,2,2.5f,LINE); break;
+                case 14: D(0,-7,8,LINE); R(0,-7,12,2,LINE); R(0,-7,2,12,LINE); D(0,-7,3.5f,BODY); break;
+                case 15: D(0,-6,9,LINE); D(0,-6,6,BODY); D(0,-6,2.5f,LIGHT); break;
+                case 16: R(-3,-6,1.5f,14,LINE,-22); R(3,-6,1.5f,14,LIGHT,22); break;
+                case 17: R(0,6,6,2,LIGHT); D(0,8,5,LIGHT); D(-4,-9,2.5f,LINE); D(4,-6,2,LINE); break;
+                case 18: R(-3,-6,1.5f,13,LINE,25); R(2,-6,1.5f,13,LINE,25); D(0,5,3,LIGHT); break;
+                case 19: R(0,-8,2,11,LINE); R(-3,-5,7,1.5f,LINE,40); R(3,-9,7,1.5f,LINE,-40); break;
+                case 20: R(0,-4,1.5f,17,LINE); R(0,-4,9,1.5f,LINE); D(0,5,3,LIGHT); break;
+                case 21: for(int y=-11;y<=1;y+=4) R((y%8)?2:-2,y,1.5f,2.5f,LIGHT); R(5,-10,1.5f,3,LINE); R(-6,-10,1.5f,3,LINE); break;
+                case 22: R(0,-11,20,3,LIGHT); R(0,-6,13,2,LINE); R(0,-2,9,1,LINE); break;
+                case 23: R(0,-5,2.5f,14,LINE); R(0,-2,9,2.5f,LINE); break;
+                case 24: D(-4,-9,6,LIGHT); D(4,-9,6,LIGHT); D(0,-6,8,LIGHT); break;
+                case 25: for(int i=0;i<3;i++) R(0,-7,8,4.6f,LINE,i*60); D(0,-7,3,BODY); break;
+                case 26: for(int x:{-4,4}) R(x,-10,4,4,LIGHT); R(0,-6,4,4,LINE); R(0,2,4,4,LIGHT); break;
+                case 27: R(-2,-5,.8f,18,LINE,30); R(3,-8,.8f,11,LINE,-40); R(0,-12,18,2,LIGHT); break;
+                case 28: R(2,0,2.5f,9,LINE,35); R(0,-4,8,2,LINE,10); R(-2,-9,2.5f,9,LIGHT,35); break;
+                case 29: R(0,-10,13,3,LINE); for(int x:{-5,0,5}) R(x,-6,2.5f,6,LINE); D(0,0,3,LIGHT); break;
+                case 30: R(0,-6,1,17,LIGHT); R(0,-10,17,1,LINE); R(0,-4,10,1,LINE); break;
+                case 31: for(int y:{-9,-2,5}) D(0,y,3.5f,LIGHT); break;
+            }
+        }
+    }
+
     // spikes, slopes, orbs, pads, portals, decoration
     void other(GameObject* o) {
         auto p = o->getPosition();
@@ -241,22 +284,17 @@ class $modify(DecoUI, EditorUI) {
             top(0, -5, 8 * kx, 8 * ky, LINE, 3, 45);
             top(0, -5, 4 * kx, 4 * ky, LIGHT, 5, 45);
             } else {
-                // edgy spike: dark core, blade edges, barbs; 4 variants by theme
-                int v = themeIndex() % 4;
+                // neat triangle: fill, two edges, base and the theme's design
                 for (int i = 0; i < 7; i++)
-                    top(0, -13 + i * 4, (24 - i * 3.8f) * kx, 4.2f * ky, FAR_CH, 1);
-                for (int side : {-1, 1}) {
-                    float deg2 = std::atan2(34 * ky, 14 * kx) * 57.29578f;
-                    top(side * 7, 2, std::hypot(14 * kx, 34 * ky), 3, LINE, 4, side * deg2);
-                    if (v == 0) { top(side * 13, -7, 10 * kx, 2.5f, LINE, 5, -side * 35); top(side * 10, 2, 7 * kx, 2, LIGHT, 5, -side * 35); }
-                    if (v == 1) top(side * 15, -5, 2.5f, 18 * ky, LINE, 3, side * 22);
-                    if (v == 2) for (int k : {0, 1}) top(side * (11 - k * 4), -8 + k * 9, 6 * kx, 6 * ky, LINE, 2, 45);
-                    if (v == 3) top(side * 9, -11, 18 * kx, 2, LIGHT, 5, side * 28);
-                }
-                top(0, 20, 2, 9 * ky, LIGHT, 6);
-                top(0, -4, 2, 16 * ky, LIGHT, 5);
-                top(0, -9, 9 * kx, 2, LINE, 5, 25);
-                top(0, -14, 32 * kx, 3.5f, LINE, 6);
+                    top(0, -13 + i * 4, (26 - i * 4) * kx, 4.2f * ky, BODY, 1);
+                float len2 = std::hypot(15 * kx, 30 * ky);
+                float deg2 = std::atan2(30 * ky, 15 * kx) * 57.29578f;
+                top(-7.5f, 0, len2, 1.6f, LINE, 4, -deg2);
+                top(7.5f, 0, len2, 1.6f, LINE, 4, deg2);
+                top(0, -14.3f, 30 * kx, 1.6f, LINE, 4);
+                spikeArt(themeIndex(), [&](float x, float y, float w, float h, int ch, float r) {
+                    top(x, y, w * kx, h * ky, ch, 5, r);
+                });
             }
             at(0, -19, 22, 3, FAR_CH);
         } else if (type == GameObjectType::Slope) {
@@ -468,16 +506,12 @@ class $modify(DecoUI, EditorUI) {
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = LINE;
     }
 
-    // many layers per block plus a fake 3D side
+    // many layers per block kept inside the block
     void deluxe(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
         bool snow = s == 31;
         auto R = [&](float x, float y, float w, float hh, int ch, int order, float rot = 0, ZLayer z = ZLayer::T1) {
             put({p.x + x, p.y + y}, w, hh, ch, z, order, rot);
         };
-        // 3D: shaded side going down and to the right
-        if (D) for (int i = 1; i <= 4; i++) R(i * 2.5f, -15 - i * 2.5f + 1.2f, 30, 2.6f, i % 2 ? FAR_CH : BODY, 5 - i, 0, ZLayer::B1);
-        if (Rt) for (int i = 1; i <= 4; i++) R(15 + i * 2.5f - 1.2f, -i * 2.5f, 2.6f, 30, i % 2 ? FAR_CH : BODY, 5 - i, 0, ZLayer::B1);
-        if (D && Rt) R(20, -20, 14, 1.2f, LINE, 6, -45, ZLayer::B1);
         // face: tiles, grid and frame
         R(0, 0, 30, 30, BODY, 1);
         for (int k : {-5, 5}) { R(k, 0, .6f, 30, FAR_CH, 2); R(0, k, 30, .6f, FAR_CH, 2); }
@@ -507,13 +541,6 @@ class $modify(DecoUI, EditorUI) {
         if (D) {
             if (h % 3 == 1) item(snow ? 179 : 41, p, snow ? 24.f : 60.f, -1);
             if (h % 7 == 2) item(123, p, 30, -1);
-        }
-        if ((U || D) && h % 6 == 3) {
-            auto gear = item(85, {p.x, p.y + (U ? 17.f : -17.f)}, snow ? 36.f : 48.f, 0);
-            if (gear) {
-                gear->m_zLayer = ZLayer::B2;
-                if (gear->m_baseColor) gear->m_baseColor->m_colorID = snow ? LINE : FAR_CH;
-            }
         }
     }
 
