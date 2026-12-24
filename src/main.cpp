@@ -48,54 +48,105 @@ static unsigned hashCell(int x, int y) {
 }
 
 class $modify(DecoUI, EditorUI) {
-    struct Fields { int style = 0; CCLabelBMFont* label = nullptr; };
+    struct Fields { int style = 0; bool bg = true; CCNode* panel = nullptr; CCNode* art = nullptr; CCNode* drawing = nullptr; CCLabelBMFont* label = nullptr; };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
         auto win = CCDirector::get()->getWinSize();
-        auto menu = CCMenu::create();
-        menu->setPosition({win.width / 2, win.height - 55});
-        auto add = [&](char const* text, float x, SEL_MenuHandler fn) {
+        float cx = win.width / 2, cy = win.height / 2;
+        auto button = [&](CCMenu* menu, char const* text, CCPoint at, float scale, SEL_MenuHandler fn) {
             auto spr = ButtonSprite::create(text);
-            spr->setScale(.5f);
+            spr->setScale(scale);
             auto btn = CCMenuItemSpriteExtra::create(spr, this, fn);
-            btn->setPositionX(x);
+            btn->setPosition(at);
             menu->addChild(btn);
         };
-        add("-10", -150, menu_selector(DecoUI::onBack10));
-        add("<", -108, menu_selector(DecoUI::onPrev));
-        add("Deco", -65, menu_selector(DecoUI::onApply));
-        add(">", -22, menu_selector(DecoUI::onNext));
-        add("+10", 20, menu_selector(DecoUI::onNext10));
-        add("Random", 82, menu_selector(DecoUI::onRandom));
-        add("Clear", 150, menu_selector(DecoUI::onClear));
-        m_fields->label = CCLabelBMFont::create("", "bigFont.fnt");
-        m_fields->label->setScale(.35f);
-        m_fields->label->setPositionY(-20);
-        menu->addChild(m_fields->label);
-        this->addChild(menu, 100);
+        auto open = CCMenu::create();
+        open->setPosition({0, 0});
+        button(open, "Free Deco", {95, cy - 10}, .6f, menu_selector(DecoUI::onToggle));
+        this->addChild(open, 100);
+
+        auto panel = CCNode::create();
+        auto back = CCLayerColor::create(ccc4(20, 14, 40, 235), 320, 210);
+        back->setPosition({cx - 160, cy - 105});
+        panel->addChild(back);
+        auto art = CCNode::create();
+        art->setPosition({cx - 45, cy + 20});
+        panel->addChild(art, 1);
+        auto label = CCLabelBMFont::create("", "bigFont.fnt");
+        label->setScale(.4f);
+        label->setPosition({cx, cy + 88});
+        panel->addChild(label, 2);
+        auto menu = CCMenu::create();
+        menu->setPosition({cx, cy});
+        button(menu, "<", {-135, 20}, .7f, menu_selector(DecoUI::onPrev));
+        button(menu, ">", {135, 20}, .7f, menu_selector(DecoUI::onNext));
+        button(menu, "-10", {-100, -45}, .6f, menu_selector(DecoUI::onBack10));
+        button(menu, "Random", {0, -45}, .6f, menu_selector(DecoUI::onRandom));
+        button(menu, "+10", {100, -45}, .6f, menu_selector(DecoUI::onNext10));
+        button(menu, "Deco", {-95, -82}, .7f, menu_selector(DecoUI::onApply));
+        button(menu, "Clear", {0, -82}, .7f, menu_selector(DecoUI::onClear));
+        button(menu, "BG", {65, -82}, .7f, menu_selector(DecoUI::onBackground));
+        button(menu, "X", {125, -82}, .7f, menu_selector(DecoUI::onToggle));
+        panel->addChild(menu, 3);
+        panel->setVisible(false);
+        this->addChild(panel, 200);
+        m_fields->panel = panel;
+        m_fields->art = art;
+        m_fields->label = label;
         shift(0);
         return true;
     }
 
-    // 120 styles: 30 themes, 4 kinds of each
+    void onToggle(CCObject*) { m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
+    void onBackground(CCObject*) {
+        m_fields->bg = !m_fields->bg;
+        FLAlertLayer::create("Free Deco", m_fields->bg ? "Background: ON" : "Background: OFF", "OK")->show();
+    }
+
+    // Dusk and Invert are recolors of Glow
+    ccColor3B tint(ccColor3B c) {
+        int kind = m_fields->style % 6;
+        if (kind == 4) return ccc3(c.r / 2, c.g / 2, c.b * 3 / 4);
+        if (kind == 5) return ccc3(255 - c.r, 255 - c.g, 255 - c.b);
+        return c;
+    }
+
+    // live preview: three blocks drawn with the Modern shapes
+    void preview() {
+        m_fields->art->removeAllChildren();
+        int s = m_fields->style / 6;
+        auto back = CCLayerColor::create(ccc4(tint(THEMES[s].bg).r, tint(THEMES[s].bg).g, tint(THEMES[s].bg).b, 255), 150, 90);
+        back->setPosition({-30, -38});
+        m_fields->art->addChild(back);
+        m_fields->drawing = m_fields->art;
+        for (int x = 0; x < 3; x++) {
+            CCPoint p = {x * 30 + 15.f, 0};
+            put(p, 30, 30, BODY, ZLayer::T1, 1);
+            drawStyle(s, p, hashCell(x + 2, 3), true, true, x == 0, x == 2);
+        }
+        m_fields->drawing = nullptr;
+    }
+
+    // 180 styles: 30 themes, 6 kinds of each
     void shift(int d) {
-        static char const* KINDS[4] = {"Objects", "Modern", "Detailed", "Glow"};
-        int st = (m_fields->style + d % 120 + 120) % 120;
+        static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
+        int st = (m_fields->style + d % 180 + 180) % 180;
         m_fields->style = st;
-        auto text = fmt::format("{}/120 {} {}", st + 1, THEMES[st / 4].name, KINDS[st % 4]);
+        auto text = fmt::format("{}/180 {} {}", st + 1, THEMES[st / 6].name, KINDS[st % 6]);
         m_fields->label->setString(text.c_str());
+        preview();
     }
     void onPrev(CCObject*) { shift(-1); }
     void onNext(CCObject*) { shift(1); }
     void onBack10(CCObject*) { shift(-10); }
     void onNext10(CCObject*) { shift(10); }
-    void onRandom(CCObject*) { shift(1 + std::rand() % 119); }
+    void onRandom(CCObject*) { shift(1 + std::rand() % 179); }
 
     void setChannel(int id, ccColor3B color) {
         auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
-        action->m_color = color;
-        action->m_fromColor = color;
+        action->m_color = tint(color);
+        action->m_fromColor = tint(color);
     }
 
     // removes everything on editor layer 100
@@ -109,6 +160,17 @@ class $modify(DecoUI, EditorUI) {
 
     // square piece: center, size in units (30 = one block), rotation
     void put(CCPoint c, float w, float h, int ch, ZLayer z, int order, float rot = 0) {
+        if (m_fields->drawing) {
+            auto const& t = THEMES[m_fields->style / 6];
+            ccColor3B col = tint(ch == LINE ? t.line : ch == LIGHT ? t.light : ch == BODY ? t.body : ch == FAR_CH ? t.back : t.bg);
+            auto rect = CCLayerColor::create(ccc4(col.r, col.g, col.b, 255), w, h);
+            rect->ignoreAnchorPointForPosition(false);
+            rect->setAnchorPoint({.5f, .5f});
+            rect->setPosition(c);
+            rect->setRotation(rot);
+            m_fields->drawing->addChild(rect, order);
+            return;
+        }
         auto obj = m_editorLayer->createObject(SQUARE, c, true);
         if (!obj) return;
         obj->updateCustomScaleX(w / 30);
@@ -399,12 +461,12 @@ class $modify(DecoUI, EditorUI) {
             used.insert(cellOf(o->getPosition()));
             if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
         }
-        int s = m_fields->style / 4;
-        int kind = m_fields->style % 4;
+        int s = m_fields->style / 6;
+        int kind = std::min(m_fields->style % 6, 3);
         bool modern = kind > 0;
         auto const& t = THEMES[s];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
-        setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg);
+        setChannel(FAR_CH, t.back); if (m_fields->bg) setChannel(BG_CH, t.bg);
 
         Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
         for (auto block : blocks) {
@@ -442,6 +504,7 @@ class $modify(DecoUI, EditorUI) {
         }
 
         // fill empty space around the selection
+        if (!m_fields->bg) return;
         int x0 = lo.first - 3, x1 = hi.first + 3, y0 = std::max(0, lo.second - 3), y1 = hi.second + 3;
         if ((x1 - x0) * (y1 - y0) > 4000) {
             FLAlertLayer::create("Free Deco", "Area is too big for background. Select a smaller part.", "OK")->show();
