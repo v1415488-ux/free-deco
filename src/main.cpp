@@ -272,18 +272,6 @@ class $modify(DecoUI, EditorUI) {
                 put(c, w, h, ch, ZLayer::T1, order, o->getRotation() + r * flip);
             };
             bool clean = m_fields->style < 180 && m_fields->style % 6 == 1;
-            if (clean) {
-            // body from strips that get narrower to the tip
-            for (int i = 0; i < 7; i++)
-                top(0, -13 + i * 4, (26 - i * 4) * kx, 4.2f * ky, BODY, 1);
-            float len = std::hypot(15 * kx, 30 * ky);
-            float deg = std::atan2(30 * ky, 15 * kx) * 57.29578f;
-            top(-7.5f, 0, len, 2, LINE, 4, -deg);
-            top(7.5f, 0, len, 2, LINE, 4, deg);
-            top(0, -14, 30 * kx, 2, LINE, 4);
-            top(0, -5, 8 * kx, 8 * ky, LINE, 3, 45);
-            top(0, -5, 4 * kx, 4 * ky, LIGHT, 5, 45);
-            } else {
                 // neat triangle: fill, two edges, base and the theme's design
                 for (int i = 0; i < 7; i++)
                     top(0, -13 + i * 4, (26 - i * 4) * kx, 4.2f * ky, BODY, 1);
@@ -292,10 +280,36 @@ class $modify(DecoUI, EditorUI) {
                 top(-7.5f, 0, len2, 1.6f, LINE, 4, -deg2);
                 top(7.5f, 0, len2, 1.6f, LINE, 4, deg2);
                 top(0, -14.3f, 30 * kx, 1.6f, LINE, 4);
+                if (!clean) {
+                    // extra layer inside, kept within the straight outline
+                    int v = themeIndex() % 8;
+                    auto in = [&](float x, float y, float w, float h, int ch, float r = 0) {
+                        top(x, y, w * kx, h * ky, ch, 3, r);
+                    };
+                    switch (v) {
+                        case 0: // inner triangle
+                            in(-4.2f, -3, 1, 19, LIGHT, 26.6f); in(4.2f, -3, 1, 19, LIGHT, -26.6f); in(0, -11.5f, 17, 1, LIGHT); break;
+                        case 1: // split half
+                            for (int i = 0; i < 6; i++) in(5.5f - i, -12 + i * 4, 11 - i * 2.f, 4, FAR_CH); break;
+                        case 2: // chevrons
+                            for (int k = 0; k < 3; k++) { float y = -10 + k * 6.f, w = 9 - k * 2.5f;
+                                in(-w / 2, y, w, 1.4f, FAR_CH, 30); in(w / 2, y, w, 1.4f, FAR_CH, -30); } break;
+                        case 3: // banded
+                            for (int k = 0; k < 4; k++) in(0, -11 + k * 6.f, 21 - k * 6.f, 2.4f, FAR_CH); break;
+                        case 4: // corner gems
+                            in(-9, -11, 3.5f, 3.5f, LIGHT, 45); in(9, -11, 3.5f, 3.5f, LIGHT, 45); in(0, 7, 3, 3, LIGHT, 45); break;
+                        case 5: // center spine
+                            in(0, -3, 3.5f, 22, FAR_CH); in(0, -3, 1, 22, LINE); break;
+                        case 6: // large diamond frame
+                            in(0, -6, 13, 13, FAR_CH, 45); in(0, -6, 10, 10, BODY, 45); break;
+                        default: // dotted edges
+                            for (int k = 0; k < 4; k++) for (int side : {-1, 1})
+                                in(side * (9 - k * 2.2f), -11 + k * 4.4f, 1.8f, 1.8f, LIGHT, 45); break;
+                    }
+                }
                 spikeArt(themeIndex(), [&](float x, float y, float w, float h, int ch, float r) {
                     top(x, y, w * kx, h * ky, ch, 5, r);
                 });
-            }
             at(0, -19, 22, 3, FAR_CH);
         } else if (type == GameObjectType::Slope) {
             // outline along the diagonal
