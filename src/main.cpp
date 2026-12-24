@@ -6,7 +6,7 @@
 using namespace geode::prelude;
 
 struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
-static Theme const THEMES[40] = {
+static Theme const THEMES[] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
     {"Lava", {255,106,0}, {255,224,102}, {42,10,5}, {107,26,8}, {28,5,2}},
@@ -117,6 +117,7 @@ class $modify(DecoUI, EditorUI) {
         FLAlertLayer::create("Free Deco", m_fields->bg ? "Background: ON" : "Background: OFF", "OK")->show();
     }
 
+    // 40 themes x 6 kinds = 240 + 2 deluxe = 242
     int themeIndex() { int st = m_fields->style; return st < 240 ? st / 6 : 40 + st - 240; }
 
     ccColor3B tint(ccColor3B c) {
@@ -317,30 +318,32 @@ class $modify(DecoUI, EditorUI) {
                     case 7:
                         for (int k = 0; k < 4; k++) for (int side : {-1, 1})
                             in(side * (9 - k * 2.2f), -11 + k * 4.4f, 1.8f, 1.8f, LIGHT, 45); break;
-                    case 8: // double spiral
+                    case 8:
                         for (int i = 0; i < 6; i++) {
                             float y = -11 + i * 3.6f;
                             in(std::sin(i * 1.1f) * 5.5f, y, 1.8f, 1.8f, LIGHT, 45);
                             in(-std::sin(i * 1.1f) * 5.5f, y, 1.8f, 1.8f, LINE, 45);
                         } break;
-                    case 9: // diamond mesh
-                        for (int k = 0; k < 3; k++) in(0, -9 + k * 6.f, 12 - k * 3.f, 1.2f, FAR_CH, 45),
-                                                        in(0, -9 + k * 6.f, 12 - k * 3.f, 1.2f, FAR_CH, -45); break;
-                    case 10: // gradient bars
+                    case 9:
+                        for (int k = 0; k < 3; k++) {
+                            in(0, -9 + k * 6.f, 12 - k * 3.f, 1.2f, FAR_CH, 45);
+                            in(0, -9 + k * 6.f, 12 - k * 3.f, 1.2f, FAR_CH, -45);
+                        } break;
+                    case 10:
                         for (int k = 0; k < 5; k++) in(0, -11 + k * 4.4f, (20 - k * 3.f) * 0.9f, 2.2f, k % 2 ? LINE : LIGHT); break;
-                    case 11: // stars
+                    case 11:
                         for (int i = 0; i < 5; i++) in(std::cos(i * 1.2566f) * 5.f, -5 + std::sin(i * 1.2566f) * 5.f, 2.2f, 2.2f, LIGHT, 45); break;
-                    case 12: // zigzag
+                    case 12:
                         for (int k = 0; k < 4; k++) {
                             float y = -10 + k * 5.f;
                             in(-4, y, 6, 1.2f, LINE, k % 2 ? 30 : -30);
                             in( 4, y, 6, 1.2f, LINE, k % 2 ? -30 : 30);
                         } break;
-                    case 13: // rings
+                    case 13:
                         for (int r : {9, 6, 3}) in(0, -4, r * 1.3f, r * 1.3f, r == 6 ? LIGHT : FAR_CH, 45); break;
-                    case 14: // triangle mosaic
+                    case 14:
                         for (int k = 0; k < 3; k++) in((k - 1) * 4.5f, -9 + (k % 2) * 5.f, 4.f, 1.2f, LIGHT, 60); break;
-                    default: // vertical struts
+                    default:
                         for (int k : {-6, 0, 6}) in(k * 0.9f, -6, 1.6f, 15 - std::abs(k) * 1.2f, k ? FAR_CH : LINE); break;
                 }
             }
@@ -557,7 +560,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void deluxe(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
-        bool snow = s == 40;
+        bool snow = s == 41;
         auto R = [&](float x, float y, float w, float hh, int ch, int order, float rot = 0, ZLayer z = ZLayer::T1) {
             put({p.x + x, p.y + y}, w, hh, ch, z, order, rot);
         };
