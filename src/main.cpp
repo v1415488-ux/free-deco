@@ -8,9 +8,6 @@
 
 using namespace geode::prelude;
 
-// ============================================================
-// ТЕМЫ
-// ============================================================
 struct Theme {
     char const* name;
     ccColor3B line, light, body, back, bg;
@@ -84,7 +81,6 @@ static unsigned hashCell(int x, int y) {
     return h ^ (h >> 13);
 }
 
-// HSV → RGB (h 0..360, s/v 0..1)
 static ccColor3B hsv(float h, float s, float v) {
     h = std::fmod(h, 360.f);
     if (h < 0) h += 360.f;
@@ -105,10 +101,6 @@ static ccColor3B hsv(float h, float s, float v) {
     );
 }
 
-// ============================================================
-// ХЕЛПЕР: проверка типа объекта без прямой ссылки на AnimatedHazard
-// (в некоторых версиях Geode этого enum-значения может не быть)
-// ============================================================
 static bool isHazardType(GameObject* o) {
     if (!o) return false;
     auto t = o->m_objectType;
@@ -327,7 +319,6 @@ class $modify(DecoUI, EditorUI) {
         preview();
     }
 
-    // ФИКС: защита от nullptr
     void setChannel(int id, ccColor3B color) {
         if (!m_editorLayer) return;
         if (!m_editorLayer->m_levelSettings) return;
