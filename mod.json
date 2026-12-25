@@ -1,9 +1,9 @@
 {
-  "geode": "6.0.0",
-  "gd": { "win": "2.2091", "android": "2.2091", "mac": "2.2091" },
-  "id": "toolblazer.free-deco",
-  "name": "Free Deco",
-  "version": "v1.0.0",
+  "geode": "4.0.0",
+  "id": "toolblazer.auto-decogd",
+  "version": "1.0.0",
+  "name": "auto-decoGD",
   "developer": "toolblazer",
-  "description": "Auto decoration with 242 styles"
+  "description": "Free decoration tool for the level editor.",
+  "platforms": ["win", "android32", "android64", "mac", "ios"]
 }
