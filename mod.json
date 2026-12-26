@@ -1,9 +1,14 @@
 {
-  "geode": "4.0.0",
+  "geode": "6.2.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
+  },
   "id": "toolblazer.auto-decogd",
   "version": "1.0.0",
   "name": "auto-decoGD",
   "developer": "toolblazer",
-  "description": "Free decoration tool for the level editor.",
-  "platforms": ["win", "android32", "android64", "mac", "ios"]
+  "description": "Free decoration tool for the level editor."
 }
