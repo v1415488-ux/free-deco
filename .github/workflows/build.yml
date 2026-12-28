@@ -33,7 +33,10 @@ jobs:
     runs-on: ubuntu-latest
     name: package
     steps:
-      - uses: geode-sdk/build-geode-mod@main
+      - uses: geode-sdk/build-geode-mod/combine@main
+        id: build
+      - uses: actions/upload-artifact@v4
         with:
-          combine: true
-          target: all
+          name: Build Output
+          path: ${{ steps.build.outputs.build-output }}
+          
