@@ -113,6 +113,7 @@ class $modify(DecoUI, EditorUI) {
         panel->addChild(menu, 3); panel->setVisible(false); this->addChild(panel, 200);
         m_fields->panel = panel; m_fields->art = art; m_fields->label = label;
         shift(0);
+        syncLayerVisibility();
         return true;
     }
 
@@ -523,22 +524,16 @@ class $modify(DecoUI, EditorUI) {
         if (D && Rt) put({p.x + 17.5f, p.y - 17.5f}, 7.5f, .8f, LINE, ZLayer::B1, 4, 45);
     }
 
-    // Автоскрытие декора на слое 0 (вызывается при обновлении кнопок слоёв / кадре редактора)
+    // Автоскрытие декора на слое 0. Без m_isHidden и без updateLayerButtons.
     void syncLayerVisibility() {
-        if (!m_editorLayer) return;
-        // В Geode 6.x поле текущего слоя — m_currentLayer. Если не компилится — замени на m_selectedLayer.
-        bool onLayer0 = (m_editorLayer->m_currentLayer == 0);
-        if (!m_editorLayer->m_objects) return;
+        if (!m_editorLayer || !m_editorLayer->m_objects) return;
+        bool onLayer0 = false;
+        // Если m_currentLayer не компилится — замени на m_selectedLayer
+        onLayer0 = (m_editorLayer->m_currentLayer == 0);
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (!o || o->m_editorLayer != DECO_LAYER) continue;
-            o->m_isHidden = onLayer0;
             o->setVisible(!onLayer0);
         }
-    }
-
-    void updateLayerButtons() {
-        EditorUI::updateLayerButtons();
-        syncLayerVisibility();
     }
 
     void onApply(CCObject*) {
@@ -602,6 +597,6 @@ class $modify(DecoUI, EditorUI) {
                 put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
             }
         }
-        // Фон убран
+        syncLayerVisibility();
     }
 };
