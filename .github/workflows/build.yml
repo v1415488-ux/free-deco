@@ -11,11 +11,11 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            target: win
+            target: Win64
           - os: ubuntu-latest
-            target: android32
+            target: Android32
           - os: ubuntu-latest
-            target: android64
+            target: Android64
 
     runs-on: ${{ matrix.os }}
     name: build (${{ matrix.os }}, ${{ matrix.target }})
