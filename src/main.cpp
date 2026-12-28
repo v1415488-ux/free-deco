@@ -9,7 +9,7 @@ using namespace geode::prelude;
 
 struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
 
-static Theme const THEMES[40] = {
+static Theme const THEMES[41] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
     {"Lava", {255,106,0}, {255,224,102}, {42,10,5}, {107,26,8}, {28,5,2}},
@@ -50,6 +50,8 @@ static Theme const THEMES[40] = {
     {"Cobalt", {80,160,255}, {220,240,255}, {12,32,88}, {24,56,128}, {4,12,40}},
     {"Midnight", {140,140,255}, {255,255,255}, {8,8,40}, {20,20,80}, {2,2,14}},
     {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
+    // Новый стиль Beach
+    {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
 };
 
 static constexpr int SQUARE = 211;
@@ -70,7 +72,7 @@ static ccColor3B hsv(float h, float s, float v) {
 
 class $modify(DecoUI, EditorUI) {
     struct Fields {
-        int style = 0; bool bg = true; bool custom = false;
+        int style = 0; bool bg = false; bool custom = false;
         int hue = 200; int sat = 80; int val = 90;
         CCNode* panel = nullptr; CCNode* art = nullptr; CCNode* drawing = nullptr;
         CCLabelBMFont* label = nullptr;
@@ -130,9 +132,9 @@ class $modify(DecoUI, EditorUI) {
         preview();
     }
 
+    // Фон отключён (объекты на заднем фоне убраны)
     void onBackground(CCObject*) {
-        m_fields->bg = !m_fields->bg;
-        FLAlertLayer::create("Free Deco", m_fields->bg ? "Background: ON" : "Background: OFF", "OK")->show();
+        FLAlertLayer::create("Free Deco", "Background decoration is disabled.", "OK")->show();
     }
 
     int themeIndex() { return m_fields->style / 6; }
@@ -166,11 +168,12 @@ class $modify(DecoUI, EditorUI) {
         m_fields->drawing = nullptr;
     }
 
+    // Теперь 41 тема * 6 видов = 246 стилей
     void shift(int d) {
         static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
-        int st = (m_fields->style + d % 240 + 240) % 240;
+        int st = (m_fields->style + d % 246 + 246) % 246;
         m_fields->style = st;
-        auto text = fmt::format("{}/240 {} {}", st + 1, THEMES[themeIndex()].name, KINDS[st % 6]);
+        auto text = fmt::format("{}/246 {} {}", st + 1, THEMES[themeIndex()].name, KINDS[st % 6]);
         if (m_fields->label) m_fields->label->setString(text.c_str());
         preview();
     }
@@ -179,7 +182,7 @@ class $modify(DecoUI, EditorUI) {
     void onNext(CCObject*) { shift(1); }
     void onBack10(CCObject*) { shift(-10); }
     void onNext10(CCObject*) { shift(10); }
-    void onRandom(CCObject*) { shift(1 + std::rand() % 239); }
+    void onRandom(CCObject*) { shift(1 + std::rand() % 245); }
 
     void setChannel(int id, ccColor3B color) {
         if (!m_editorLayer || !m_editorLayer->m_levelSettings || !m_editorLayer->m_levelSettings->m_effectManager) return;
@@ -270,6 +273,8 @@ class $modify(DecoUI, EditorUI) {
             case 37: D(-5,-10,4,LINE); D(5,-10,4,LINE); D(0,-4,5,LIGHT); D(0,4,3,LINE); break;
             case 38: draw(-3,-9,2,8,LINE,40); draw(2,-4,2,9,LINE,-25); draw(-1,3,1.5f,7,LIGHT,30); break;
             case 39: draw(-5,-9,3,8,LINE); draw(0,-6,3,14,LINE); draw(5,-9,3,8,LINE); D(0,4,3,LIGHT); break;
+            // Beach
+            case 40: D(-4,-8,5,LIGHT); D(4,-8,5,LIGHT); draw(0,-3,12,2,LIGHT,30); draw(0,3,12,2,LIGHT,-30); D(0,7,3,BODY); break;
         }
     }
 
@@ -456,12 +461,14 @@ class $modify(DecoUI, EditorUI) {
             case 37: for(int i=0;i<3;i++){R(-9+i*9,0,6,24-i*5,LINE);R(-9+i*9,0,3,20-i*5,BODY);G(-9+i*9,12-i*2.5f,3,LIGHT);} F(1,1,LINE); break;
             case 38: G(-2,2,15,LINE); G(2,4,13,BODY); G(8,-7,4,LIGHT); G(-9,-9,2,LIGHT); G(10,8,2,LINE); F(1,1,LINE); break;
             case 39: for(int i=0;i<6;i++) R(0,0,2,22,i%2?LINE:LIGHT,i*30); G(0,0,8,BODY); G(0,0,4,LIGHT); F(1,1,LINE); break;
+            // Beach
+            case 40: F(2,2,LIGHT); for(int x:{-8,0,8}){ R(x,-6,5,18,LINE,45); R(x,-6,3,12,BODY,45); G(x,6,3,LIGHT); } G(0,-12,4,LINE); break;
         }
         F(.75f, 1.5f, LINE);
     }
 
     struct Set { int face, top, hang; };
-    static constexpr Set SETS[40] = {
+    static constexpr Set SETS[41] = {
         {3086,3088,3086}, {997,3625,1764},  {1869,2865,1853}, {3624,3088,179},  {1919,407,3135},
         {1865,2364,498},  {412,1697,1753},  {116,3381,41},    {1058,52,60},     {1856,419,3080},
         {817,137,106},    {939,3478,3476},  {1861,1496,1473}, {1936,1856,1855}, {85,181,498},
@@ -470,6 +477,8 @@ class $modify(DecoUI, EditorUI) {
         {229,405,1853},   {2416,3482,3423}, {867,2360,2362},  {1698,1857,1699}, {3624,190,134},
         {1170,1697,1753}, {1873,908,3135},  {3086,3088,1754}, {396,151,41},     {1856,407,3080},
         {3624,3476,3423}, {1869,2865,1855}, {412,190,134},    {3625,997,1764},  {176,3088,179},
+        // Beach
+        {151,151,151},
     };
 
     GameObject* item(int id, CCPoint p, float target, int side) {
@@ -522,7 +531,7 @@ class $modify(DecoUI, EditorUI) {
     void onApply(CCObject*) {
         if (!m_editorLayer) return;
         std::vector<GameObject*> blocks;
-        std::set<Cell> picked, solid, used;
+        std::set<Cell> picked, solid;
         auto consider = [&](GameObject* o) {
             if (!o || o->m_editorLayer == DECO_LAYER || (o->m_objectType == GameObjectType::Modifier && !isSpeed(o))) return;
             if (o->m_objectType == GameObjectType::Solid && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
@@ -532,30 +541,32 @@ class $modify(DecoUI, EditorUI) {
         else if (m_selectedObjects) for (auto o : CCArrayExt<GameObject*>(m_selectedObjects)) consider(o);
         if (blocks.empty()) { FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show(); return; }
         if (blocks.size() > 150) { FLAlertLayer::create("Free Deco", "Select 150 objects or less at a time.", "OK")->show(); return; }
+
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (!o || o->m_editorLayer == DECO_LAYER) continue;
-            used.insert(cellOf(o->getPosition()));
             if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
         }
+
         int s = themeIndex();
         int kind = std::min(m_fields->style % 6, 3);
         bool modern = kind > 0;
         auto const& t = THEMES[s];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
-        setChannel(FAR_CH, t.back); if (m_fields->bg) setChannel(BG_CH, t.bg);
-        Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
+        setChannel(FAR_CH, t.back);
+
         for (auto block : blocks) {
             if (!block) continue;
             auto p = block->getPosition();
             auto [x, y] = cellOf(p);
-            lo = {std::min(lo.first, x), std::min(lo.second, y)};
-            hi = {std::max(hi.first, x), std::max(hi.second, y)};
             if (block->m_objectType != GameObjectType::Solid) { other(block); continue; }
+
             unsigned h = hashCell(x, y);
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
+
             depth(p, open(0,-1), open(1,0));
             if (modern) { put(p, 30, 30, BODY, ZLayer::T1, 1); drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); }
             else drawClassic(s, p, h, open(0,1), open(0,-1));
+
             if (kind >= 2) {
                 if (h % 3 == 0) item(SETS[s].face, p, 16, 0);
                 if (open(0,1) && h % 2 == 0) item(SETS[s].top, p, 30, 1);
@@ -574,26 +585,6 @@ class $modify(DecoUI, EditorUI) {
                 put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
             }
         }
-        if (!m_fields->bg) return;
-        int x0 = lo.first - 3, x1 = hi.first + 3, y0 = std::max(0, lo.second - 3), y1 = hi.second + 3;
-        if ((x1 - x0) * (y1 - y0) > 4000) { FLAlertLayer::create("Free Deco", "Area is too big for background. Select a smaller part.", "OK")->show(); return; }
-        for (int x = x0; x <= x1; x++) {
-            float px = x * 30 + 15.f;
-            if (x % 4 == 0) put({px, (y0 + y1) * 15 + 15.f}, 1.5f, (y1 - y0 + 1) * 30.f, FAR_CH, ZLayer::B4, 1);
-            for (int y = y0; y <= y1; y++) {
-                if (used.count({x, y})) continue;
-                unsigned h = hashCell(x, y);
-                CCPoint c = {px + (int)(h % 17) - 8, y * 30 + 15.f + (int)((h / 17) % 17) - 8};
-                if (h % 11 == 0) {
-                    put(c, 20, 20, FAR_CH, ZLayer::B3, 1, 45);
-                    put(c, 16, 16, BG_CH, ZLayer::B3, 2, 45);
-                    put(c, 5, 5, FAR_CH, ZLayer::B3, 3, 45);
-                } else if (h % 7 == 0) put(c, 3, 3, LIGHT, ZLayer::B2, 1, 45);
-                else if (h % 13 == 0) {
-                    put(c, 8, 45, FAR_CH, ZLayer::B3, 1);
-                    put({c.x, c.y + 24}, 14, 4, FAR_CH, ZLayer::B3, 1);
-                }
-            }
-        }
+        // Фоновые объекты полностью убраны
     }
 };
