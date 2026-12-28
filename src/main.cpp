@@ -53,8 +53,7 @@ static Theme const THEMES[40] = {
 };
 
 static constexpr int SQUARE = 211;
-static constexpr int DECO_LAYER = 999;   // не пересекается с движком
-
+static constexpr int DECO_LAYER = 999;
 static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
 using Cell = std::pair<int,int>;
 
@@ -116,7 +115,8 @@ class $modify(DecoUI, EditorUI) {
         return true;
     }
 
-    void onToggle(CCObject*) { m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
+    void onToggle(CCObject*) { if (m_fields->panel) m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
+
     void onColor(CCObject* sender) {
         int i = static_cast<CCNode*>(sender)->getTag();
         auto& f = *m_fields.self();
@@ -129,6 +129,7 @@ class $modify(DecoUI, EditorUI) {
         if (i == 6) f.val = std::min(100, f.val + 10);
         preview();
     }
+
     void onBackground(CCObject*) {
         m_fields->bg = !m_fields->bg;
         FLAlertLayer::create("Free Deco", m_fields->bg ? "Background: ON" : "Background: OFF", "OK")->show();
@@ -139,7 +140,8 @@ class $modify(DecoUI, EditorUI) {
     ccColor3B tint(ccColor3B c) {
         if (m_fields->custom) {
             float light = (c.r + c.g + c.b) / 765.f;
-            return hsv(m_fields->hue, m_fields->sat / 100.f * (1.f - light * .5f), std::min(1.f, m_fields->val / 100.f * (.2f + light)));
+            return hsv(m_fields->hue, m_fields->sat / 100.f * (1.f - light * .5f),
+                       std::min(1.f, m_fields->val / 100.f * (.2f + light)));
         }
         int kind = m_fields->style % 6;
         if (kind == 4) return ccc3(c.r / 2, c.g / 2, c.b * 3 / 4);
@@ -172,6 +174,7 @@ class $modify(DecoUI, EditorUI) {
         if (m_fields->label) m_fields->label->setString(text.c_str());
         preview();
     }
+
     void onPrev(CCObject*) { shift(-1); }
     void onNext(CCObject*) { shift(1); }
     void onBack10(CCObject*) { shift(-10); }
@@ -225,48 +228,48 @@ class $modify(DecoUI, EditorUI) {
     template <class Fn> static void spikeArt(int theme, Fn R) {
         auto D = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45.f); };
         auto line = [&](float x, float y, float w, float h, int ch, float r = 0) { R(x, y, w, h, ch, r); };
-        auto R = line;
+        auto draw = line;
         switch (theme) {
             case 0: D(0,-7,6,LIGHT); D(-5,-10,3,LINE); D(5,-10,3,LINE); break;
-            case 1: D(0,-6,7,LINE); R(0,-6,15,1,LIGHT,-25); D(0,4,2,LIGHT); break;
-            case 2: R(-2,-9,1.5f,9,LINE,30); R(1,-3,1.5f,9,LIGHT,-30); R(-1,3,1.5f,7,LINE,30); break;
-            case 3: for(int i=0;i<3;i++) R(0,-6,1.2f,11,LIGHT,i*60); break;
-            case 4: R(0,-4,1.5f,18,LINE); R(-3,-6,7,1.5f,LINE,35); R(3,-2,6,1.5f,LINE,-35); break;
-            case 5: R(0,-10,16,2,LINE); R(0,-6,11,2,LINE); R(0,-2,7,2,LINE); D(0,4,3,LIGHT); break;
-            case 6: R(0,-6,1.2f,14,LINE); R(-3,-9,6,1.2f,LINE); D(-6,-9,3,LIGHT); D(0,2,3,LIGHT); break;
-            case 7: R(0,-10,18,1,LINE); R(0,-4,11,1,LINE); R(-3,-7,1,6,LINE); R(3,-12,1,4,LINE); R(0,-1,1,6,LINE); break;
-            case 8: R(0,-10,17,2.5f,LIGHT); R(0,-4,11,2.5f,LINE); R(0,2,6,2.5f,LIGHT); break;
-            case 9: for(int x:{-6,0,6}) R(x,-9,7,1.5f,LINE,x==0?-20:20); D(0,-1,3,LIGHT); break;
-            case 10: for(int x:{-6,0,6}) R(x,-10,2.5f,8,LINE,35); D(0,0,4,LIGHT); break;
+            case 1: D(0,-6,7,LINE); draw(0,-6,15,1,LIGHT,-25); D(0,4,2,LIGHT); break;
+            case 2: draw(-2,-9,1.5f,9,LINE,30); draw(1,-3,1.5f,9,LIGHT,-30); draw(-1,3,1.5f,7,LINE,30); break;
+            case 3: for(int i=0;i<3;i++) draw(0,-6,1.2f,11,LIGHT,i*60); break;
+            case 4: draw(0,-4,1.5f,18,LINE); draw(-3,-6,7,1.5f,LINE,35); draw(3,-2,6,1.5f,LINE,-35); break;
+            case 5: draw(0,-10,16,2,LINE); draw(0,-6,11,2,LINE); draw(0,-2,7,2,LINE); D(0,4,3,LIGHT); break;
+            case 6: draw(0,-6,1.2f,14,LINE); draw(-3,-9,6,1.2f,LINE); D(-6,-9,3,LIGHT); D(0,2,3,LIGHT); break;
+            case 7: draw(0,-10,18,1,LINE); draw(0,-4,11,1,LINE); draw(-3,-7,1,6,LINE); draw(3,-12,1,4,LINE); draw(0,-1,1,6,LINE); break;
+            case 8: draw(0,-10,17,2.5f,LIGHT); draw(0,-4,11,2.5f,LINE); draw(0,2,6,2.5f,LIGHT); break;
+            case 9: for(int x:{-6,0,6}) draw(x,-9,7,1.5f,LINE,x==0?-20:20); D(0,-1,3,LIGHT); break;
+            case 10: for(int x:{-6,0,6}) draw(x,-10,2.5f,8,LINE,35); D(0,0,4,LIGHT); break;
             case 11: for(int i=0;i<5;i++) D(4*std::cos(i*1.2566f),-6+4*std::sin(i*1.2566f),3,LINE); D(0,-6,2.5f,LIGHT); break;
-            case 12: D(0,-7,6,LIGHT); for(int i=0;i<4;i++) R(0,-7,1,13,LINE,i*45+22); break;
+            case 12: D(0,-7,6,LIGHT); for(int i=0;i<4;i++) draw(0,-7,1,13,LINE,i*45+22); break;
             case 13: D(-4,-9,5,LINE); D(3,-6,3.5f,LIGHT); D(0,2,2.5f,LINE); break;
-            case 14: D(0,-7,8,LINE); R(0,-7,12,2,LINE); R(0,-7,2,12,LINE); D(0,-7,3.5f,BODY); break;
+            case 14: D(0,-7,8,LINE); draw(0,-7,12,2,LINE); draw(0,-7,2,12,LINE); D(0,-7,3.5f,BODY); break;
             case 15: D(0,-6,9,LINE); D(0,-6,6,BODY); D(0,-6,2.5f,LIGHT); break;
-            case 16: R(-3,-6,1.5f,14,LINE,-22); R(3,-6,1.5f,14,LIGHT,22); break;
-            case 17: R(0,6,6,2,LIGHT); D(0,8,5,LIGHT); D(-4,-9,2.5f,LINE); D(4,-6,2,LINE); break;
-            case 18: R(-3,-6,1.5f,13,LINE,25); R(2,-6,1.5f,13,LINE,25); D(0,5,3,LIGHT); break;
-            case 19: R(0,-8,2,11,LINE); R(-3,-5,7,1.5f,LINE,40); R(3,-9,7,1.5f,LINE,-40); break;
-            case 20: R(0,-4,1.5f,17,LINE); R(0,-4,9,1.5f,LINE); D(0,5,3,LIGHT); break;
-            case 21: for(int y=-11;y<=1;y+=4) R((y%8)?2:-2,y,1.5f,2.5f,LIGHT); R(5,-10,1.5f,3,LINE); R(-6,-10,1.5f,3,LINE); break;
-            case 22: R(0,-11,20,3,LIGHT); R(0,-6,13,2,LINE); R(0,-2,9,1,LINE); break;
-            case 23: R(0,-5,2.5f,14,LINE); R(0,-2,9,2.5f,LINE); break;
+            case 16: draw(-3,-6,1.5f,14,LINE,-22); draw(3,-6,1.5f,14,LIGHT,22); break;
+            case 17: draw(0,6,6,2,LIGHT); D(0,8,5,LIGHT); D(-4,-9,2.5f,LINE); D(4,-6,2,LINE); break;
+            case 18: draw(-3,-6,1.5f,13,LINE,25); draw(2,-6,1.5f,13,LINE,25); D(0,5,3,LIGHT); break;
+            case 19: draw(0,-8,2,11,LINE); draw(-3,-5,7,1.5f,LINE,40); draw(3,-9,7,1.5f,LINE,-40); break;
+            case 20: draw(0,-4,1.5f,17,LINE); draw(0,-4,9,1.5f,LINE); D(0,5,3,LIGHT); break;
+            case 21: for(int y=-11;y<=1;y+=4) draw((y%8)?2:-2,y,1.5f,2.5f,LIGHT); draw(5,-10,1.5f,3,LINE); draw(-6,-10,1.5f,3,LINE); break;
+            case 22: draw(0,-11,20,3,LIGHT); draw(0,-6,13,2,LINE); draw(0,-2,9,1,LINE); break;
+            case 23: draw(0,-5,2.5f,14,LINE); draw(0,-2,9,2.5f,LINE); break;
             case 24: D(-4,-9,6,LIGHT); D(4,-9,6,LIGHT); D(0,-6,8,LIGHT); break;
-            case 25: for(int i=0;i<3;i++) R(0,-7,8,4.6f,LINE,i*60); D(0,-7,3,BODY); break;
-            case 26: for(int x:{-4,4}) R(x,-10,4,4,LIGHT); R(0,-6,4,4,LINE); R(0,2,4,4,LIGHT); break;
-            case 27: R(-2,-5,.8f,18,LINE,30); R(3,-8,.8f,11,LINE,-40); R(0,-12,18,2,LIGHT); break;
-            case 28: R(2,0,2.5f,9,LINE,35); R(0,-4,8,2,LINE,10); R(-2,-9,2.5f,9,LIGHT,35); break;
-            case 29: R(0,-10,13,3,LINE); for(int x:{-5,0,5}) R(x,-6,2.5f,6,LINE); D(0,0,3,LIGHT); break;
-            case 30: R(0,-6,1,17,LIGHT); R(0,-10,17,1,LINE); R(0,-4,10,1,LINE); break;
+            case 25: for(int i=0;i<3;i++) draw(0,-7,8,4.6f,LINE,i*60); D(0,-7,3,BODY); break;
+            case 26: for(int x:{-4,4}) draw(x,-10,4,4,LIGHT); draw(0,-6,4,4,LINE); draw(0,2,4,4,LIGHT); break;
+            case 27: draw(-2,-5,.8f,18,LINE,30); draw(3,-8,.8f,11,LINE,-40); draw(0,-12,18,2,LIGHT); break;
+            case 28: draw(2,0,2.5f,9,LINE,35); draw(0,-4,8,2,LINE,10); draw(-2,-9,2.5f,9,LIGHT,35); break;
+            case 29: draw(0,-10,13,3,LINE); for(int x:{-5,0,5}) draw(x,-6,2.5f,6,LINE); D(0,0,3,LIGHT); break;
+            case 30: draw(0,-6,1,17,LIGHT); draw(0,-10,17,1,LINE); draw(0,-4,10,1,LINE); break;
             case 31: for(int y:{-9,-2,5}) D(0,y,3.5f,LIGHT); break;
-            case 32: R(-3,-8,9,1.5f,LINE,30); R(2,-3,8,1.5f,LIGHT,30); R(0,2,5,1.5f,LINE,30); break;
-            case 33: D(0,-8,7,LINE); D(0,0,4,LIGHT); R(0,-6,1,16,LINE); break;
-            case 34: D(0,-6,10,LINE); D(0,-6,7,BODY); R(0,-6,1,11,LIGHT); break;
-            case 35: R(-2,-6,2,15,LINE,18); R(4,-9,1.5f,8,LINE,-30); D(0,4,3,LIGHT); break;
-            case 36: R(0,-7,2,12,LINE); R(-3,-6,7,1.5f,LINE,40); R(3,-6,7,1.5f,LINE,-40); D(0,3,3,LIGHT); break;
+            case 32: draw(-3,-8,9,1.5f,LINE,30); draw(2,-3,8,1.5f,LIGHT,30); draw(0,2,5,1.5f,LINE,30); break;
+            case 33: D(0,-8,7,LINE); D(0,0,4,LIGHT); draw(0,-6,1,16,LINE); break;
+            case 34: D(0,-6,10,LINE); D(0,-6,7,BODY); draw(0,-6,1,11,LIGHT); break;
+            case 35: draw(-2,-6,2,15,LINE,18); draw(4,-9,1.5f,8,LINE,-30); D(0,4,3,LIGHT); break;
+            case 36: draw(0,-7,2,12,LINE); draw(-3,-6,7,1.5f,LINE,40); draw(3,-6,7,1.5f,LINE,-40); D(0,3,3,LIGHT); break;
             case 37: D(-5,-10,4,LINE); D(5,-10,4,LINE); D(0,-4,5,LIGHT); D(0,4,3,LINE); break;
-            case 38: R(-3,-9,2,8,LINE,40); R(2,-4,2,9,LINE,-25); R(-1,3,1.5f,7,LIGHT,30); break;
-            case 39: R(-5,-9,3,8,LINE); R(0,-6,3,14,LINE); R(5,-9,3,8,LINE); D(0,4,3,LIGHT); break;
+            case 38: draw(-3,-9,2,8,LINE,40); draw(2,-4,2,9,LINE,-25); draw(-1,3,1.5f,7,LIGHT,30); break;
+            case 39: draw(-5,-9,3,8,LINE); draw(0,-6,3,14,LINE); draw(5,-9,3,8,LINE); D(0,4,3,LIGHT); break;
         }
     }
 
