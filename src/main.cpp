@@ -50,7 +50,6 @@ static Theme const THEMES[41] = {
     {"Cobalt", {80,160,255}, {220,240,255}, {12,32,88}, {24,56,128}, {4,12,40}},
     {"Midnight", {140,140,255}, {255,255,255}, {8,8,40}, {20,20,80}, {2,2,14}},
     {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
-    // Новый стиль Beach
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
 };
 
@@ -132,7 +131,6 @@ class $modify(DecoUI, EditorUI) {
         preview();
     }
 
-    // Фон отключён (объекты на заднем фоне убраны)
     void onBackground(CCObject*) {
         FLAlertLayer::create("Free Deco", "Background decoration is disabled.", "OK")->show();
     }
@@ -168,7 +166,6 @@ class $modify(DecoUI, EditorUI) {
         m_fields->drawing = nullptr;
     }
 
-    // Теперь 41 тема * 6 видов = 246 стилей
     void shift(int d) {
         static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
         int st = (m_fields->style + d % 246 + 246) % 246;
@@ -222,7 +219,8 @@ class $modify(DecoUI, EditorUI) {
         if (!obj) return;
         obj->updateCustomScaleX(w / 30); obj->updateCustomScaleY(h / 30);
         obj->setRotation(rot);
-        obj->m_isNoTouch = true; obj->m_editorLayer = DECO_LAYER;
+        obj->m_isNoTouch = false;
+        obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = z; obj->m_zOrder = order;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
@@ -273,7 +271,6 @@ class $modify(DecoUI, EditorUI) {
             case 37: D(-5,-10,4,LINE); D(5,-10,4,LINE); D(0,-4,5,LIGHT); D(0,4,3,LINE); break;
             case 38: draw(-3,-9,2,8,LINE,40); draw(2,-4,2,9,LINE,-25); draw(-1,3,1.5f,7,LIGHT,30); break;
             case 39: draw(-5,-9,3,8,LINE); draw(0,-6,3,14,LINE); draw(5,-9,3,8,LINE); D(0,4,3,LIGHT); break;
-            // Beach
             case 40: D(-4,-8,5,LIGHT); D(4,-8,5,LIGHT); draw(0,-3,12,2,LIGHT,30); draw(0,3,12,2,LIGHT,-30); D(0,7,3,BODY); break;
         }
     }
@@ -461,7 +458,6 @@ class $modify(DecoUI, EditorUI) {
             case 37: for(int i=0;i<3;i++){R(-9+i*9,0,6,24-i*5,LINE);R(-9+i*9,0,3,20-i*5,BODY);G(-9+i*9,12-i*2.5f,3,LIGHT);} F(1,1,LINE); break;
             case 38: G(-2,2,15,LINE); G(2,4,13,BODY); G(8,-7,4,LIGHT); G(-9,-9,2,LIGHT); G(10,8,2,LINE); F(1,1,LINE); break;
             case 39: for(int i=0;i<6;i++) R(0,0,2,22,i%2?LINE:LIGHT,i*30); G(0,0,8,BODY); G(0,0,4,LIGHT); F(1,1,LINE); break;
-            // Beach
             case 40: F(2,2,LIGHT); for(int x:{-8,0,8}){ R(x,-6,5,18,LINE,45); R(x,-6,3,12,BODY,45); G(x,6,3,LIGHT); } G(0,-12,4,LINE); break;
         }
         F(.75f, 1.5f, LINE);
@@ -477,7 +473,6 @@ class $modify(DecoUI, EditorUI) {
         {229,405,1853},   {2416,3482,3423}, {867,2360,2362},  {1698,1857,1699}, {3624,190,134},
         {1170,1697,1753}, {1873,908,3135},  {3086,3088,1754}, {396,151,41},     {1856,407,3080},
         {3624,3476,3423}, {1869,2865,1855}, {412,190,134},    {3625,997,1764},  {176,3088,179},
-        // Beach
         {151,151,151},
     };
 
@@ -490,7 +485,7 @@ class $modify(DecoUI, EditorUI) {
         obj->updateCustomScaleX(k); obj->updateCustomScaleY(k);
         if (side) obj->setPosition({p.x, p.y + side * (15 + size.height * k / 2)});
         if (side < 0 && (id == 179 || id == 123)) obj->setRotation(180);
-        obj->m_isNoTouch = true;
+        obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = side ? ZLayer::B1 : ZLayer::T1;
         obj->m_zOrder = 5;
@@ -512,7 +507,7 @@ class $modify(DecoUI, EditorUI) {
         auto obj = m_editorLayer->createObject(503, {p.x + nx * 22, p.y + ny * 22}, true);
         if (!obj) return;
         obj->setRotation(rotation);
-        obj->m_isNoTouch = true;
+        obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = ZLayer::B1;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = LINE;
@@ -528,8 +523,30 @@ class $modify(DecoUI, EditorUI) {
         if (D && Rt) put({p.x + 17.5f, p.y - 17.5f}, 7.5f, .8f, LINE, ZLayer::B1, 4, 45);
     }
 
+    // Автоскрытие декора на слое 0 (вызывается при обновлении кнопок слоёв / кадре редактора)
+    void syncLayerVisibility() {
+        if (!m_editorLayer) return;
+        // В Geode 6.x поле текущего слоя — m_currentLayer. Если не компилится — замени на m_selectedLayer.
+        bool onLayer0 = (m_editorLayer->m_currentLayer == 0);
+        if (!m_editorLayer->m_objects) return;
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
+            if (!o || o->m_editorLayer != DECO_LAYER) continue;
+            o->m_isHidden = onLayer0;
+            o->setVisible(!onLayer0);
+        }
+    }
+
+    void updateLayerButtons() {
+        EditorUI::updateLayerButtons();
+        syncLayerVisibility();
+    }
+
     void onApply(CCObject*) {
         if (!m_editorLayer) return;
+        if (m_editorLayer->m_currentLayer == 0) {
+            FLAlertLayer::create("Free Deco", "Switch to a layer other than 0.", "OK")->show();
+            return;
+        }
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid;
         auto consider = [&](GameObject* o) {
@@ -585,6 +602,6 @@ class $modify(DecoUI, EditorUI) {
                 put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
             }
         }
-        // Фоновые объекты полностью убраны
+        // Фон убран
     }
 };
