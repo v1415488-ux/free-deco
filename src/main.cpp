@@ -54,7 +54,6 @@ static Theme const THEMES[41] = {
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
 };
 
-// 12 цветовых пресетов для кнопки Palette
 struct PalettePreset { char const* name; int h, s, v; };
 static PalettePreset const PALETTES[12] = {
     {"Sunset", 20, 90, 100},
@@ -94,11 +93,9 @@ class $modify(DecoUI, EditorUI) {
         bool custom = false;
         int hue = 200, sat = 80, val = 90;
         int paletteIndex = 0;
-        int density = 1; // 0 = Low, 1 = Med, 2 = High
-        // Undo / Redo
+        int density = 1;
         std::vector<int> undoStyles;
         std::vector<int> redoStyles;
-        int undoPos = 0;
         CCNode* panel = nullptr;
         CCNode* art = nullptr;
         CCNode* drawing = nullptr;
@@ -213,19 +210,13 @@ class $modify(DecoUI, EditorUI) {
         updateLabels();
     }
 
-    void onColor(CCObject* sender) {
-        int i = static_cast<CCNode*>(sender)->getTag();
-        auto& f = *m_fields.self();
-        if (i == 0) f.custom = !f.custom;
-        if (i == 1) f.hue = (f.hue + 345) % 360;
-        if (i == 2) f.hue = (f.hue + 15) % 360;
-        if (i == 3) f.sat = std::max(0, f.sat - 10);
-        if (i == 4) f.sat = std::min(100, f.sat + 10);
-        if (i == 5) f.val = std::max(20, f.val - 10);
-        if (i == 6) f.val = std::min(100, f.val + 10);
-        preview();
-        updateLabels();
-    }
+    // ВОССТАНОВЛЕННЫЕ МЕТОДЫ
+    void onHueMinus(CCObject*) { auto& f = *m_fields.self(); f.custom = true; f.hue = (f.hue + 345) % 360; preview(); updateLabels(); }
+    void onHuePlus(CCObject*)  { auto& f = *m_fields.self(); f.custom = true; f.hue = (f.hue + 15) % 360; preview(); updateLabels(); }
+    void onSatMinus(CCObject*) { auto& f = *m_fields.self(); f.custom = true; f.sat = std::max(0, f.sat - 10); preview(); updateLabels(); }
+    void onSatPlus(CCObject*)  { auto& f = *m_fields.self(); f.custom = true; f.sat = std::min(100, f.sat + 10); preview(); updateLabels(); }
+    void onValMinus(CCObject*) { auto& f = *m_fields.self(); f.custom = true; f.val = std::max(20, f.val - 10); preview(); updateLabels(); }
+    void onValPlus(CCObject*)  { auto& f = *m_fields.self(); f.custom = true; f.val = std::min(100, f.val + 10); preview(); updateLabels(); }
 
     void onBackground(CCObject*) {
         FLAlertLayer::create("Free Deco", "Background decoration is disabled.", "OK")->show();
@@ -671,7 +662,6 @@ class $modify(DecoUI, EditorUI) {
             if (modern) { put(p, 30, 30, BODY, ZLayer::T1, 1); drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); }
             else drawClassic(s, p, h, open(0,1), open(0,-1));
 
-            // Density: 0 = Low (реже), 1 = Med (как было), 2 = High (чаще)
             int dens = m_fields->density;
             int faceMod = dens == 0 ? 5 : dens == 1 ? 3 : 2;
             int topMod  = dens == 0 ? 4 : dens == 1 ? 2 : 1;
