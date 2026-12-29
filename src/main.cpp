@@ -414,12 +414,12 @@ class $modify(DecoUI, EditorUI) {
 
         bool glowStyle = (m_fields->style % 6 == 3);
 
-        // Плотная подложка и равномерный узор для Glow (убирает пустоты и рваные края)
+        // Плотная подложка и равномерный узор для Glow (без пустот)
         if (glowStyle) {
-            R(0, 0, 30, 30, BODY, 0);
-            R(0, 0, 26, 26, FAR_CH, 1);
-            R(0, 0, 18, 18, BODY, 2);
-            R(0, 0, 10, 10, LIGHT, 3, 45);
+            R(0, 0, 30, 30, BODY);
+            R(0, 0, 26, 26, FAR_CH);
+            R(0, 0, 18, 18, BODY);
+            R(0, 0, 10, 10, LIGHT, 45);
             for (int i = -1; i <= 1; i++) {
                 for (int j = -1; j <= 1; j++) {
                     if ((i + j) % 2 == 0) G(i * 9.f, j * 9.f, 4.f, LIGHT);
