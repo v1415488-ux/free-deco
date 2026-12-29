@@ -200,7 +200,6 @@ class $modify(DecoUI, EditorUI) {
         }
         for (auto o : old) {
             if (!o) continue;
-            o->removeFromParent();
             m_editorLayer->removeObject(o, false);
         }
         old.clear();
@@ -538,7 +537,8 @@ class $modify(DecoUI, EditorUI) {
 
     void glow(CCPoint p, int nx, int ny, float rotation) {
         if (!m_editorLayer) return;
-        auto obj = m_editorLayer->createObject(503, {p.x + nx * 22, p.y + ny * 22}, true);
+        int id = (nx && ny) ? 504 : 503; // 504 - угловой глоу
+        auto obj = m_editorLayer->createObject(id, {p.x + nx * 25, p.y + ny * 25}, true);
         if (!obj) return;
         obj->setRotation(rotation);
         obj->m_isNoTouch = false;
@@ -620,6 +620,10 @@ class $modify(DecoUI, EditorUI) {
                 if (open(1,0)) glow(p, 1, 0, 90);
                 if (open(0,-1)) glow(p, 0, -1, 180);
                 if (open(-1,0)) glow(p, -1, 0, 270);
+                if (open(0,1)  && open(1,0))  glow(p,  1,  1, 0);
+                if (open(0,-1) && open(1,0))  glow(p,  1, -1, 90);
+                if (open(0,-1) && open(-1,0)) glow(p, -1, -1, 180);
+                if (open(0,1)  && open(-1,0)) glow(p, -1,  1, 270);
                 if (h % 7 == 0) item(1519, p, 20, 0);
             }
             if (modern && (s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
