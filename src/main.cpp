@@ -97,8 +97,8 @@ class $modify(DecoUI, EditorUI) {
         this->addChild(open, 100);
 
         auto panel = CCNode::create();
-        auto back = CCLayerColor::create(ccc4(20,14,40,235), 340, 250);
-        back->setPosition({cx - 170, cy - 130}); panel->addChild(back);
+        auto back = CCLayerColor::create(ccc4(20,14,40,235), 360, 260);
+        back->setPosition({cx - 180, cy - 130}); panel->addChild(back);
 
         auto art = CCNode::create(); art->setPosition({cx - 50, cy + 25}); panel->addChild(art, 1);
 
@@ -109,12 +109,21 @@ class $modify(DecoUI, EditorUI) {
 
         auto menu = CCMenu::create(); menu->setPosition({cx, cy});
 
-        button(menu, "<", {-140, 20}, .7f, menu_selector(DecoUI::onPrev));
-        button(menu, ">", { 140, 20}, .7f, menu_selector(DecoUI::onNext));
-        button(menu, "Random", {0, -45}, .6f, menu_selector(DecoUI::onRandom));
-        button(menu, "Deco", {-75, -90}, .7f, menu_selector(DecoUI::onApply));
-        button(menu, "Clear", {75, -90}, .7f, menu_selector(DecoUI::onClear));
-        button(menu, "X", {155, 95}, .65f, menu_selector(DecoUI::onToggle));
+        // Стрелки и быстрый шаг
+        button(menu, "<",  {-150, 20}, .65f, menu_selector(DecoUI::onPrev));
+        button(menu, ">",  { 150, 20}, .65f, menu_selector(DecoUI::onNext));
+        button(menu, "+5", {-95,  -45}, .55f, menu_selector(DecoUI::onNext5));
+        button(menu, "+10",{-30,  -45}, .55f, menu_selector(DecoUI::onNext10));
+
+        // Random
+        button(menu, "Random", {75, -45}, .55f, menu_selector(DecoUI::onRandom));
+
+        // Deco и Clear
+        button(menu, "Deco",  {-80, -95}, .65f, menu_selector(DecoUI::onApply));
+        button(menu, "Clear", {70,  -95}, .65f, menu_selector(DecoUI::onClear));
+
+        // Крестик закрытия
+        button(menu, "X", {165, 100}, .6f, menu_selector(DecoUI::onToggle));
 
         panel->addChild(menu, 3);
         panel->setVisible(false);
@@ -166,8 +175,10 @@ class $modify(DecoUI, EditorUI) {
         preview();
     }
 
-    void onPrev(CCObject*) { shift(-1); }
-    void onNext(CCObject*) { shift(1); }
+    void onPrev(CCObject*)   { shift(-1); }
+    void onNext(CCObject*)   { shift(1); }
+    void onNext5(CCObject*)  { shift(5); }
+    void onNext10(CCObject*) { shift(10); }
     void onRandom(CCObject*) { shift(1 + std::rand() % 245); }
 
     void setChannel(int id, ccColor3B color) {
@@ -412,12 +423,25 @@ class $modify(DecoUI, EditorUI) {
             if (Rt) R(15 - in, 0, t, 30, ch);
         };
 
-        bool glowStyle = (m_fields->style % 6 == 3);
-
-        // Плотная подложка и равномерный узор для Glow (без пустот)
-        if (glowStyle) {
+        // Мягкая скруглённая подложка для всех современных стилей (без рваных краёв и дырок)
+        bool modernStyle = (m_fields->style % 6) > 0;
+        if (modernStyle) {
             R(0, 0, 30, 30, BODY);
-            R(0, 0, 26, 26, FAR_CH);
+            R(0, 0, 26, 26, BODY);
+            // 4 скруглённых угла (фаски 45°)
+            G(-12.5f, -12.5f, 5.f, BODY);
+            G( 12.5f, -12.5f, 5.f, BODY);
+            G(-12.5f,  12.5f, 5.f, BODY);
+            G( 12.5f,  12.5f, 5.f, BODY);
+            // тонкая рамка с мягкими краями
+            R(0,  13.f, 24, 1.2f, LINE);
+            R(0, -13.f, 24, 1.2f, LINE);
+            R( 13.f, 0, 1.2f, 24, LINE);
+            R(-13.f, 0, 1.2f, 24, LINE);
+        }
+
+        if (m_fields->style % 6 == 3) {
+            // Glow: плотный внутренний узор без пустот
             R(0, 0, 18, 18, BODY);
             R(0, 0, 10, 10, LIGHT, 45);
             for (int i = -1; i <= 1; i++) {
