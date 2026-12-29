@@ -109,18 +109,11 @@ class $modify(DecoUI, EditorUI) {
 
         auto menu = CCMenu::create(); menu->setPosition({cx, cy});
 
-        // Стрелки листания
         button(menu, "<", {-140, 20}, .7f, menu_selector(DecoUI::onPrev));
         button(menu, ">", { 140, 20}, .7f, menu_selector(DecoUI::onNext));
-
-        // Random
         button(menu, "Random", {0, -45}, .6f, menu_selector(DecoUI::onRandom));
-
-        // Deco и Clear
         button(menu, "Deco", {-75, -90}, .7f, menu_selector(DecoUI::onApply));
         button(menu, "Clear", {75, -90}, .7f, menu_selector(DecoUI::onClear));
-
-        // Крестик закрытия в правом верхнем углу
         button(menu, "X", {155, 95}, .65f, menu_selector(DecoUI::onToggle));
 
         panel->addChild(menu, 3);
@@ -185,7 +178,6 @@ class $modify(DecoUI, EditorUI) {
         action->m_fromColor = tint(color);
     }
 
-    // Безопасный Clear — удаляет только объекты мода (DECO_LAYER)
     void onClear(CCObject*) {
         if (!m_editorLayer) return;
         this->deselectAll();
@@ -409,14 +401,32 @@ class $modify(DecoUI, EditorUI) {
 
     void drawStyle(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
         int order = 2;
-        auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) { put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot); };
+        auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) {
+            put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
+        };
         auto G = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45); };
         auto F = [&](float in, float t, int ch) {
-            if (U) R(0, 15 - in, 30, t, ch);
-            if (D) R(0, in - 15, 30, t, ch);
+            if (U)  R(0, 15 - in, 30, t, ch);
+            if (D)  R(0, in - 15, 30, t, ch);
             if (Lf) R(in - 15, 0, t, 30, ch);
             if (Rt) R(15 - in, 0, t, 30, ch);
         };
+
+        bool glowStyle = (m_fields->style % 6 == 3);
+
+        // Плотная подложка и равномерный узор для Glow (убирает пустоты и рваные края)
+        if (glowStyle) {
+            R(0, 0, 30, 30, BODY, 0);
+            R(0, 0, 26, 26, FAR_CH, 1);
+            R(0, 0, 18, 18, BODY, 2);
+            R(0, 0, 10, 10, LIGHT, 3, 45);
+            for (int i = -1; i <= 1; i++) {
+                for (int j = -1; j <= 1; j++) {
+                    if ((i + j) % 2 == 0) G(i * 9.f, j * 9.f, 4.f, LIGHT);
+                }
+            }
+        }
+
         switch (s) {
             case 0: F(1,2,LINE); G(-5,-3,9,LINE); G(5,3,7,LIGHT); G(4,-7,4,LINE); if(U){R(-6,19,5,12,LINE,-20);R(1,21,6,16,LIGHT,0);R(8,18,4,10,LINE,25);} break;
             case 1: F(0,1,FAR_CH); R(0,0,12,12,LINE,0); R(0,0,12,12,LINE,45); R(0,0,7,7,BODY,20); R(0,0,23,1.5f,LIGHT,-25); G(-9,9,3,LIGHT); G(10,-10,2,LIGHT); G(8,9,1.5f,LINE); if(U){G(-7,22,5,LIGHT);G(9,28,3,LINE);} break;
