@@ -167,7 +167,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void shift(int d) {
-        static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
+        static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Rich", "Dusk", "Invert"};
         int st = (m_fields->style + d % 246 + 246) % 246;
         m_fields->style = st;
         auto text = fmt::format("{}/246 {} {}", st + 1, THEMES[themeIndex()].name, KINDS[st % 6]);
@@ -221,6 +221,7 @@ class $modify(DecoUI, EditorUI) {
         if (!obj) return;
         obj->updateCustomScaleX(w / 30); obj->updateCustomScaleY(h / 30);
         obj->setRotation(rot);
+        obj->m_hasNoGlow = true;
         obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = z; obj->m_zOrder = order;
@@ -518,6 +519,7 @@ class $modify(DecoUI, EditorUI) {
         obj->updateCustomScaleX(k); obj->updateCustomScaleY(k);
         if (side) obj->setPosition({p.x, p.y + side * (15 + size.height * k / 2)});
         if (side < 0 && (id == 179 || id == 123)) obj->setRotation(180);
+        obj->m_hasNoGlow = true;
         obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = side ? ZLayer::B1 : ZLayer::T1;
@@ -533,26 +535,6 @@ class $modify(DecoUI, EditorUI) {
         item(set.face, p, h % 3 ? 28.f : 20.f, 0);
         if (U && h % 2 == 0) item(set.top, p, 30, 1);
         if (D && h % 3 == 0) item(set.hang, p, 30, -1);
-    }
-
-    void glow(CCPoint p, int nx, int ny, float rotation) {
-        if (!m_editorLayer) return;
-        constexpr float CELL = 30.f, THICK = 20.f;
-        bool corner = nx && ny;
-        float off = (CELL + THICK) / 2; // внутренний край глоу ровно по краю блока
-        auto obj = m_editorLayer->createObject(corner ? 504 : 503, {p.x + nx * off, p.y + ny * off}, true);
-        if (!obj) return;
-        auto size = obj->getContentSize();
-        if (size.width > 0 && size.height > 0) {
-            obj->updateCustomScaleX((corner ? THICK : CELL) / size.width);
-            obj->updateCustomScaleY(THICK / size.height);
-        }
-        obj->setRotation(rotation);
-        obj->m_isNoTouch = false;
-        obj->m_editorLayer = DECO_LAYER;
-        obj->m_zLayer = ZLayer::B1;
-        if (obj->m_baseColor) obj->m_baseColor->m_colorID = LINE;
-        if (obj->m_detailColor) obj->m_detailColor->m_colorID = LINE;
     }
 
     void depth(CCPoint p, bool D, bool Rt) {
@@ -623,14 +605,6 @@ class $modify(DecoUI, EditorUI) {
                 if (open(0,-1) && h % hangMod == 0) item(SETS[s].hang, p, 30, -1);
             }
             if (kind == 3) {
-                if (open(0,1)) glow(p, 0, 1, 0);
-                if (open(1,0)) glow(p, 1, 0, 90);
-                if (open(0,-1)) glow(p, 0, -1, 180);
-                if (open(-1,0)) glow(p, -1, 0, 270);
-                if (open(0,1)  && open(1,0))  glow(p,  1,  1, 0);
-                if (open(0,-1) && open(1,0))  glow(p,  1, -1, 90);
-                if (open(0,-1) && open(-1,0)) glow(p, -1, -1, 180);
-                if (open(0,1)  && open(-1,0)) glow(p, -1,  1, 270);
                 if (h % 7 == 0) item(1519, p, 20, 0);
             }
             if (modern && (s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
