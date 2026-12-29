@@ -9,7 +9,6 @@
 using namespace geode::prelude;
 
 struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
-
 static Theme const THEMES[41] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
@@ -80,17 +79,11 @@ static ccColor3B hsv(float h, float s, float v) {
 
 class $modify(DecoUI, EditorUI) {
     struct Fields {
-        int style = 0;
-        bool bg = false;
-        bool custom = false;
+        int style = 0; bool bg = false; bool custom = false;
         int hue = 200, sat = 80, val = 90;
-        int paletteIndex = 0;
-        int density = 1;
-        std::vector<int> undoStyles;
-        std::vector<int> redoStyles;
-        CCNode* panel = nullptr;
-        CCNode* art = nullptr;
-        CCNode* drawing = nullptr;
+        int paletteIndex = 0, density = 1;
+        std::vector<int> undoStyles, redoStyles;
+        CCNode* panel = nullptr; CCNode* art = nullptr; CCNode* drawing = nullptr;
     };
 
     bool init(LevelEditorLayer* layer) {
@@ -99,65 +92,85 @@ class $modify(DecoUI, EditorUI) {
         float cx = win.width / 2, cy = win.height / 2;
 
         auto button = [&](CCMenu* menu, char const* text, CCPoint at, float scale, SEL_MenuHandler fn) {
-            auto spr = ButtonSprite::create(text);
-            spr->setScale(scale);
-            auto btn = CCMenuItemSpriteExtra::create(spr, this, fn);
-            btn->setPosition(at);
-            menu->addChild(btn);
+            auto spr = ButtonSprite::create(text); spr->setScale(scale);
+            auto btn = CCMenuItemSpriteExtra::create(spr, this, fn); btn->setPosition(at); menu->addChild(btn);
         };
 
-        auto open = CCMenu::create();
-        open->setPosition({0, 0});
+        auto label = [&](CCNode* parent, char const* text, CCPoint at, float scale) {
+            auto lbl = CCLabelBMFont::create(text, "bigFont.fnt");
+            lbl->setScale(scale); lbl->setPosition(at); parent->addChild(lbl);
+        };
+
+        auto open = CCMenu::create(); open->setPosition({0,0});
         button(open, "Free Deco", {95, cy - 10}, .6f, menu_selector(DecoUI::onToggle));
         this->addChild(open, 100);
 
         auto panel = CCNode::create();
-        auto back = CCLayerColor::create(ccc4(20, 14, 40, 235), 340, 250);
-        back->setPosition({cx - 170, cy - 130});
-        panel->addChild(back);
+        auto back = CCLayerColor::create(ccc4(20,14,40,235), 360, 270);
+        back->setPosition({cx - 180, cy - 150}); panel->addChild(back);
+        auto art = CCNode::create(); art->setPosition({cx - 50, cy + 25}); panel->addChild(art, 1);
 
-        auto art = CCNode::create();
-        art->setPosition({cx - 50, cy + 25});
-        panel->addChild(art, 1);
+        auto menu = CCMenu::create(); menu->setPosition({cx, cy});
+        // стрелки — оставляем текст внутри кнопок (это стрелки, не буквы)
+        button(menu, "<", {-150, 20}, .7f, menu_selector(DecoUI::onPrev));
+        button(menu, ">", {150, 20}, .7f, menu_selector(DecoUI::onNext));
+        button(menu, "X", {160, 105}, .7f, menu_selector(DecoUI::onToggle));
 
-        auto menu = CCMenu::create();
-        menu->setPosition({cx, cy});
+        // Пустые кнопки-«иконки»: ButtonSprite::create(" ") + подпись рядом
+        auto emptyBtn = [&](CCPoint at, float scale, SEL_MenuHandler fn) {
+            auto spr = ButtonSprite::create(" ");
+            spr->setScale(scale);
+            auto btn = CCMenuItemSpriteExtra::create(spr, this, fn);
+            btn->setPosition(at);
+            menu->addChild(btn);
+            return btn;
+        };
 
-        // Верхний ряд
-        button(menu, "←", {-140, 30}, .7f, menu_selector(DecoUI::onPrev));
-        button(menu, "→", { 140, 30}, .7f, menu_selector(DecoUI::onNext));
-        button(menu, "✕", { 155, 95}, .65f, menu_selector(DecoUI::onToggle));
+        // Ряд 2: -10, Random, +10
+        emptyBtn({-110, -45}, .6f, menu_selector(DecoUI::onBack10));
+        label(panel, "-10", {-110, -45}, .35f);
+        emptyBtn({0, -45}, .6f, menu_selector(DecoUI::onRandom));
+        label(panel, "RND", {0, -45}, .35f);
+        emptyBtn({110, -45}, .6f, menu_selector(DecoUI::onNext10));
+        label(panel, "+10", {110, -45}, .35f);
 
-        // Ряд 2
-        button(menu, "⇤", {-95, -45}, .65f, menu_selector(DecoUI::onBack10));
-        button(menu, "◐", {0,  -45},  .65f, menu_selector(DecoUI::onRandom));
-        button(menu, "⇥", {95,  -45}, .65f, menu_selector(DecoUI::onNext10));
+        // Ряд 3: Undo, Redo, Pal, Dens, BG
+        emptyBtn({-135, -85}, .6f, menu_selector(DecoUI::onUndo));
+        label(panel, "UND", {-135, -85}, .3f);
+        emptyBtn({-65, -85}, .6f, menu_selector(DecoUI::onRedo));
+        label(panel, "RED", {-65, -85}, .3f);
+        emptyBtn({5, -85}, .6f, menu_selector(DecoUI::onPalette));
+        label(panel, "PAL", {5, -85}, .3f);
+        emptyBtn({75, -85}, .6f, menu_selector(DecoUI::onDensity));
+        label(panel, "DEN", {75, -85}, .3f);
+        emptyBtn({135, -85}, .6f, menu_selector(DecoUI::onBackground));
+        label(panel, "BG", {135, -85}, .3f);
 
-        // Ряд 3
-        button(menu, "↺", {-135, -85}, .6f, menu_selector(DecoUI::onUndo));
-        button(menu, "↻", {-65,  -85}, .6f, menu_selector(DecoUI::onRedo));
-        button(menu, "◑", {5,    -85}, .6f, menu_selector(DecoUI::onPalette));
-        button(menu, "◒", {75,   -85}, .6f, menu_selector(DecoUI::onDensity));
-        button(menu, "●", {135,  -85}, .6f, menu_selector(DecoUI::onBackground));
+        // Ряд 4: Deco / Clear
+        emptyBtn({-80, -120}, .7f, menu_selector(DecoUI::onApply));
+        label(panel, "DECO", {-80, -120}, .35f);
+        emptyBtn({0, -120}, .7f, menu_selector(DecoUI::onClear));
+        label(panel, "CLR", {0, -120}, .35f);
 
-        // Ряд 4
-        button(menu, "▣", {-80, -120}, .7f, menu_selector(DecoUI::onApply));
-        button(menu, "▢", {0,   -120}, .7f, menu_selector(DecoUI::onClear));
-
-        // HSV
-        button(menu, "−", {-110, -155}, .5f, menu_selector(DecoUI::onHueMinus));
-        button(menu, "+", {-75,  -155}, .5f, menu_selector(DecoUI::onHuePlus));
-        button(menu, "−", {-25,  -155}, .5f, menu_selector(DecoUI::onSatMinus));
-        button(menu, "+", {10,   -155}, .5f, menu_selector(DecoUI::onSatPlus));
-        button(menu, "−", {60,   -155}, .5f, menu_selector(DecoUI::onValMinus));
-        button(menu, "+", {95,   -155}, .5f, menu_selector(DecoUI::onValPlus));
+        // HSV — пустые кнопки + подписи рядом
+        emptyBtn({-110, -155}, .5f, menu_selector(DecoUI::onHueMinus));
+        label(panel, "H-", {-110, -155}, .3f);
+        emptyBtn({-75, -155}, .5f, menu_selector(DecoUI::onHuePlus));
+        label(panel, "H+", {-75, -155}, .3f);
+        emptyBtn({-25, -155}, .5f, menu_selector(DecoUI::onSatMinus));
+        label(panel, "S-", {-25, -155}, .3f);
+        emptyBtn({10, -155}, .5f, menu_selector(DecoUI::onSatPlus));
+        label(panel, "S+", {10, -155}, .3f);
+        emptyBtn({60, -155}, .5f, menu_selector(DecoUI::onValMinus));
+        label(panel, "V-", {60, -155}, .3f);
+        emptyBtn({95, -155}, .5f, menu_selector(DecoUI::onValPlus));
+        label(panel, "V+", {95, -155}, .3f);
 
         panel->addChild(menu, 3);
         panel->setVisible(false);
         this->addChild(panel, 200);
         m_fields->panel = panel;
         m_fields->art = art;
-
         shift(0);
         syncLayerVisibility();
         return true;
@@ -171,7 +184,6 @@ class $modify(DecoUI, EditorUI) {
         if (f.undoStyles.size() > 64) f.undoStyles.erase(f.undoStyles.begin());
         f.redoStyles.clear();
     }
-
     void onUndo(CCObject*) {
         auto& f = *m_fields.self();
         if (f.undoStyles.size() < 2) return;
@@ -180,7 +192,6 @@ class $modify(DecoUI, EditorUI) {
         f.style = f.undoStyles.back();
         preview();
     }
-
     void onRedo(CCObject*) {
         auto& f = *m_fields.self();
         if (f.redoStyles.empty()) return;
@@ -195,15 +206,10 @@ class $modify(DecoUI, EditorUI) {
         auto& f = *m_fields.self();
         f.paletteIndex = (f.paletteIndex + 1) % 12;
         auto& p = PALETTES[f.paletteIndex];
-        f.custom = true;
-        f.hue = p.h; f.sat = p.s; f.val = p.v;
+        f.custom = true; f.hue = p.h; f.sat = p.s; f.val = p.v;
         preview();
     }
-
-    void onDensity(CCObject*) {
-        auto& f = *m_fields.self();
-        f.density = (f.density + 1) % 3;
-    }
+    void onDensity(CCObject*) { auto& f = *m_fields.self(); f.density = (f.density + 1) % 3; }
 
     void onHueMinus(CCObject*) { auto& f = *m_fields.self(); f.custom = true; f.hue = (f.hue + 345) % 360; preview(); }
     void onHuePlus(CCObject*)  { auto& f = *m_fields.self(); f.custom = true; f.hue = (f.hue + 15) % 360; preview(); }
@@ -236,8 +242,7 @@ class $modify(DecoUI, EditorUI) {
         int s = themeIndex();
         auto b = tint(THEMES[s].bg);
         auto back = CCLayerColor::create(ccc4(b.r, b.g, b.b, 255), 150, 90);
-        back->setPosition({-30, -38});
-        m_fields->art->addChild(back);
+        back->setPosition({-30, -38}); m_fields->art->addChild(back);
         m_fields->drawing = m_fields->art;
         for (int x = 0; x < 3; x++) {
             CCPoint p = {x * 30 + 15.f, 0};
@@ -266,8 +271,7 @@ class $modify(DecoUI, EditorUI) {
         if (!m_editorLayer || !m_editorLayer->m_levelSettings || !m_editorLayer->m_levelSettings->m_effectManager) return;
         auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
         if (!action) return;
-        action->m_color = tint(color);
-        action->m_fromColor = tint(color);
+        action->m_color = tint(color); action->m_fromColor = tint(color);
     }
 
     void onClear(CCObject*) {
@@ -292,21 +296,18 @@ class $modify(DecoUI, EditorUI) {
             auto rect = CCLayerColor::create(ccc4(col.r, col.g, col.b, 255), w, h);
             rect->ignoreAnchorPointForPosition(false);
             rect->setAnchorPoint({.5f, .5f});
-            rect->setPosition(c);
-            rect->setRotation(rot);
+            rect->setPosition(c); rect->setRotation(rot);
             m_fields->drawing->addChild(rect, order);
             return;
         }
         if (!m_editorLayer) return;
         auto obj = m_editorLayer->createObject(SQUARE, c, true);
         if (!obj) return;
-        obj->updateCustomScaleX(w / 30);
-        obj->updateCustomScaleY(h / 30);
+        obj->updateCustomScaleX(w / 30); obj->updateCustomScaleY(h / 30);
         obj->setRotation(rot);
         obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
-        obj->m_zLayer = z;
-        obj->m_zOrder = order;
+        obj->m_zLayer = z; obj->m_zOrder = order;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
     }
@@ -362,8 +363,7 @@ class $modify(DecoUI, EditorUI) {
 
     void other(GameObject* o) {
         if (!o) return;
-        auto p = o->getPosition();
-        auto type = o->m_objectType;
+        auto p = o->getPosition(); auto type = o->m_objectType;
         float a = -o->getRotation() * 0.0174533f;
         float flip = o->isFlipY() ? -1.f : 1.f;
         auto at = [&](float x, float y, float w, float h, int ch, float r = 0) {
@@ -567,8 +567,7 @@ class $modify(DecoUI, EditorUI) {
         if (!obj) return nullptr;
         auto size = obj->getContentSize();
         float k = std::min(1.f, target / std::max(1.f, std::max(size.width, size.height)));
-        obj->updateCustomScaleX(k);
-        obj->updateCustomScaleY(k);
+        obj->updateCustomScaleX(k); obj->updateCustomScaleY(k);
         if (side) obj->setPosition({p.x, p.y + side * (15 + size.height * k / 2)});
         if (side < 0 && (id == 179 || id == 123)) obj->setRotation(180);
         obj->m_isNoTouch = false;
