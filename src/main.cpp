@@ -537,9 +537,16 @@ class $modify(DecoUI, EditorUI) {
 
     void glow(CCPoint p, int nx, int ny, float rotation) {
         if (!m_editorLayer) return;
-        int id = (nx && ny) ? 504 : 503; // 504 - угловой глоу
-        auto obj = m_editorLayer->createObject(id, {p.x + nx * 25, p.y + ny * 25}, true);
+        constexpr float CELL = 30.f, THICK = 20.f;
+        bool corner = nx && ny;
+        float off = (CELL + THICK) / 2; // внутренний край глоу ровно по краю блока
+        auto obj = m_editorLayer->createObject(corner ? 504 : 503, {p.x + nx * off, p.y + ny * off}, true);
         if (!obj) return;
+        auto size = obj->getContentSize();
+        if (size.width > 0 && size.height > 0) {
+            obj->updateCustomScaleX((corner ? THICK : CELL) / size.width);
+            obj->updateCustomScaleY(THICK / size.height);
+        }
         obj->setRotation(rotation);
         obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
