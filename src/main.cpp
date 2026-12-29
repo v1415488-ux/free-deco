@@ -73,6 +73,7 @@ static ccColor3B hsv(float h, float s, float v) {
 class $modify(DecoUI, EditorUI) {
     struct Fields {
         int style = 0;
+        short owner = 0; // какому объекту принадлежит декор
         CCNode* panel = nullptr;
         CCNode* art = nullptr;
         CCNode* drawing = nullptr;
@@ -224,6 +225,7 @@ class $modify(DecoUI, EditorUI) {
         obj->m_hasNoGlow = true;
         obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
+        obj->m_editorLayer2 = m_fields->owner;
         obj->m_zLayer = z; obj->m_zOrder = order;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
@@ -412,45 +414,76 @@ class $modify(DecoUI, EditorUI) {
 
     void drawStyle(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
         int order = 2;
+        int v = m_fields->style % 6; // вариант рисовки
+        bool motif = false;
+        // манера рисовки: 0 плитка, 1 неон, 2 пиксель-арт, 3 силуэт, 4 объёмный камень, 5 уголки
+        int look = s % 6;
         auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) {
+            // у каждого варианта узор темы нарисован по-своему
+            if (motif && w < 28 && hh < 28 && std::abs(x) <= 14 && std::abs(y) <= 14) {
+                if (v == 3) { x = -x; rot = -rot; }                                  // зеркально
+                if (v == 4) { x *= .6f; y *= .6f; w *= .6f; hh *= .6f; }             // маленький в рамке
+                if (v == 5) { float t = x; x = y; y = -t; rot += 90; }               // повёрнут
+            }
+            if (motif && look == 1 && (ch == BODY || ch == FAR_CH)) {               // неон: только линии
+                if (ch == BODY || std::min(w, hh) > 2) return;
+                ch = LINE;
+            }
+            if (motif && look == 2) {                                              // пиксели: по сетке, без наклонов
+                x = std::round(x / 4) * 4; y = std::round(y / 4) * 4;
+                w = std::max(4.f, std::round(w / 4) * 4); hh = std::max(4.f, std::round(hh / 4) * 4);
+                rot = 0;
+            }
             put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
         };
         auto G = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45); };
         auto F = [&](float in, float t, int ch) {
+            if (motif) return; // рамку задаёт манера рисовки
             if (U)  R(0, 15 - in, 30, t, ch);
             if (D)  R(0, in - 15, 30, t, ch);
             if (Lf) R(in - 15, 0, t, 30, ch);
             if (Rt) R(15 - in, 0, t, 30, ch);
         };
 
-        // Мягкая скруглённая подложка для всех современных стилей (без рваных краёв и дырок)
-        bool modernStyle = (m_fields->style % 6) > 0;
-        if (modernStyle) {
-            R(0, 0, 30, 30, BODY);
-            R(0, 0, 26, 26, BODY);
-            // 4 скруглённых угла (фаски 45°)
-            G(-12.5f, -12.5f, 5.f, BODY);
-            G( 12.5f, -12.5f, 5.f, BODY);
-            G(-12.5f,  12.5f, 5.f, BODY);
-            G( 12.5f,  12.5f, 5.f, BODY);
-            // тонкая рамка с мягкими краями
-            R(0,  13.f, 24, 1.2f, LINE);
-            R(0, -13.f, 24, 1.2f, LINE);
-            R( 13.f, 0, 1.2f, 24, LINE);
-            R(-13.f, 0, 1.2f, 24, LINE);
+        // Modern: гладкий, Detailed, Rich и Invert: разные кладки, Dusk: двойная рамка
+        if (v > 0) R(0, 0, 30, 30, BODY);
+        if (v == 4) {
+            R(0, 0, 25, 25, LINE); R(0, 0, 23, 23, BODY);
+            R(0, 0, 20, 20, FAR_CH); R(0, 0, 18.5f, 18.5f, BODY);
         }
-
-        if (m_fields->style % 6 == 3) {
-            // Glow: плотный внутренний узор без пустот
-            R(0, 0, 18, 18, BODY);
-            R(0, 0, 10, 10, LIGHT, 45);
-            for (int i = -1; i <= 1; i++) {
-                for (int j = -1; j <= 1; j++) {
-                    if ((i + j) % 2 == 0) G(i * 9.f, j * 9.f, 4.f, LIGHT);
-                }
+        if ((v == 2 || v == 3 || v == 5) && (look == 0 || look == 4 || look == 5)) {
+            switch ((s + (v == 3 ? 3 : v == 5 ? 5 : 0)) % 8) {
+                case 0: // кирпичи
+                    for (int y : {-7, 0, 7}) R(0, y, 30, 1, FAR_CH);
+                    for (int i = 0; i < 4; i++) R(i % 2 ? 6 : -6, -11 + i * 7.3f, 1, 6.5f, FAR_CH);
+                    break;
+                case 1: // панель с заклёпками
+                    R(0, 0, 22, 22, FAR_CH); R(0, 0, 19, 19, BODY);
+                    for (int x : {-12, 12}) for (int y : {-12, 12}) G(x, y, 2.5f, LIGHT);
+                    break;
+                case 2: // косые полосы
+                    R(0, 0, 36, 4, FAR_CH, -45);
+                    for (int i : {-1, 1}) R(i * 7.f, i * 7.f, 16, 3, FAR_CH, -45);
+                    break;
+                case 3: // шахматка
+                    for (int x : {-1, 1}) for (int y : {-1, 1}) R(x * 7.5f, y * 7.5f, x == y ? 13 : 6, x == y ? 13 : 6, FAR_CH);
+                    break;
+                case 4: // вложенные ромбы
+                    G(0, 0, 20, LINE); G(0, 0, 17.5f, FAR_CH); G(0, 0, 9, BODY);
+                    break;
+                case 5: // доски
+                    for (int x : {-10, 0, 10}) { R(x, 0, 8, 26, FAR_CH); G(x, 10, 2, LINE); G(x, -10, 2, LINE); }
+                    break;
+                case 6: // вложенные квадраты
+                    R(0, 0, 24, 24, LINE); R(0, 0, 21.5f, 21.5f, BODY); R(0, 0, 13, 13, FAR_CH);
+                    break;
+                default: // соты
+                    for (int i = 0; i < 3; i++) R(0, 0, 22, 12.7f, FAR_CH, i * 60);
+                    break;
             }
         }
 
+        motif = true;
         switch (s) {
             case 0: F(1,2,LINE); G(-5,-3,9,LINE); G(5,3,7,LIGHT); G(4,-7,4,LINE); if(U){R(-6,19,5,12,LINE,-20);R(1,21,6,16,LIGHT,0);R(8,18,4,10,LINE,25);} break;
             case 1: F(0,1,FAR_CH); R(0,0,12,12,LINE,0); R(0,0,12,12,LINE,45); R(0,0,7,7,BODY,20); R(0,0,23,1.5f,LIGHT,-25); G(-9,9,3,LIGHT); G(10,-10,2,LIGHT); G(8,9,1.5f,LINE); if(U){G(-7,22,5,LIGHT);G(9,28,3,LINE);} break;
@@ -494,7 +527,29 @@ class $modify(DecoUI, EditorUI) {
             case 39: for(int i=0;i<6;i++) R(0,0,2,22,i%2?LINE:LIGHT,i*30); G(0,0,8,BODY); G(0,0,4,LIGHT); F(1,1,LINE); break;
             case 40: F(2,2,LIGHT); for(int x:{-8,0,8}){ R(x,-6,5,18,LINE,45); R(x,-6,3,12,BODY,45); G(x,6,3,LIGHT); } G(0,-12,4,LINE); break;
         }
-        F(.75f, 1.5f, LINE);
+        motif = false;
+        switch (look) {
+            case 1: F(.5f, 1, LINE); F(4, .7f, LIGHT); break;
+            case 2:
+                for (int i = -12; i <= 12; i += 6) {
+                    if (U) R(i, 13, 4, 4, LINE);
+                    if (D) R(i, -13, 4, 4, LINE);
+                    if (Lf) R(-13, i, 4, 4, LINE);
+                    if (Rt) R(13, i, 4, 4, LINE);
+                }
+                break;
+            case 3: if (U) { R(0, 12, 30, 6, LINE); R(0, 7.5f, 30, 1, LIGHT); } break;
+            case 4:
+                if (D) R(0, -13, 30, 4, FAR_CH);
+                if (Rt) R(13, 0, 4, 30, FAR_CH);
+                if (U) R(0, 13, 30, 4, LIGHT);
+                if (Lf) R(-13, 0, 4, 30, LIGHT);
+                break;
+            case 5:
+                for (int x : {-1, 1}) for (int y : {-1, 1}) { R(x * 10.f, y * 14.f, 10, 2, LINE); R(x * 14.f, y * 10.f, 2, 10, LINE); }
+                break;
+            default: F(.75f, 1.5f, LINE); break;
+        }
     }
 
     struct Set { int face, top, hang; };
@@ -522,6 +577,7 @@ class $modify(DecoUI, EditorUI) {
         obj->m_hasNoGlow = true;
         obj->m_isNoTouch = false;
         obj->m_editorLayer = DECO_LAYER;
+        obj->m_editorLayer2 = m_fields->owner;
         obj->m_zLayer = side ? ZLayer::B1 : ZLayer::T1;
         obj->m_zOrder = 5;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = LINE;
@@ -535,6 +591,37 @@ class $modify(DecoUI, EditorUI) {
         item(set.face, p, h % 3 ? 28.f : 20.f, 0);
         if (U && h % 2 == 0) item(set.top, p, 30, 1);
         if (D && h % 3 == 0) item(set.hang, p, 30, -1);
+    }
+
+    // метка объекта: по ней старый декор убирается при повторном Deco
+    static short ownerKey(GameObject* o) {
+        auto p = o->getPosition();
+        unsigned h = hashCell((int)std::lround(p.x), (int)std::lround(p.y)) ^ ((unsigned)o->m_objectID * 2654435761u);
+        return (short)(1000 + h % 30000);
+    }
+
+    static bool isFullBlock(GameObject* o) {
+        auto size = o->getContentSize();
+        float w = size.width * std::abs(o->getScaleX());
+        float h = size.height * std::abs(o->getScaleY());
+        return w > 27 && w < 33 && h > 27 && h < 33;
+    }
+
+    // половинки, плиты и растянутые блоки: декор точно по их размеру
+    void fitted(GameObject* o) {
+        auto p = o->getPosition();
+        auto size = o->getContentSize();
+        float w = size.width * std::abs(o->getScaleX());
+        float h = size.height * std::abs(o->getScaleY());
+        float rot = o->getRotation(), a = -rot * 0.0174533f;
+        auto at = [&](float x, float y, float ww, float hh, int ch, int order) {
+            put({p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)}, ww, hh, ch, ZLayer::T1, order, rot);
+        };
+        at(0, 0, w, h, BODY, 1);
+        at(0, h / 2 - .75f, w, 1.5f, LINE, 3);
+        at(0, -h / 2 + .75f, w, 1.5f, LINE, 3);
+        at(-w / 2 + .75f, 0, 1.5f, h, LINE, 3);
+        at(w / 2 - .75f, 0, 1.5f, h, LINE, 3);
     }
 
     void depth(CCPoint p, bool D, bool Rt) {
@@ -565,7 +652,7 @@ class $modify(DecoUI, EditorUI) {
         std::set<Cell> picked, solid;
         auto consider = [&](GameObject* o) {
             if (!o || o->m_editorLayer == DECO_LAYER || (o->m_objectType == GameObjectType::Modifier && !isSpeed(o))) return;
-            if (o->m_objectType == GameObjectType::Solid && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
+            if (o->m_objectType == GameObjectType::Solid && isFullBlock(o) && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
             blocks.push_back(o);
         };
         if (m_selectedObject) consider(m_selectedObject);
@@ -574,8 +661,17 @@ class $modify(DecoUI, EditorUI) {
 
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (!o || o->m_editorLayer == DECO_LAYER) continue;
-            if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
+            if (o->m_objectType == GameObjectType::Solid && isFullBlock(o)) solid.insert(cellOf(o->getPosition()));
         }
+
+        // убрать старый декор выделенных объектов, чтобы он не наслаивался
+        std::set<short> keys;
+        for (auto block : blocks) keys.insert(ownerKey(block));
+        std::vector<GameObject*> old;
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
+            if (o && o->m_editorLayer == DECO_LAYER && keys.count(o->m_editorLayer2)) old.push_back(o);
+        }
+        for (auto o : old) m_editorLayer->removeObject(o, false);
 
         int s = themeIndex();
         int kind = std::min(m_fields->style % 6, 3);
@@ -586,9 +682,11 @@ class $modify(DecoUI, EditorUI) {
 
         for (auto block : blocks) {
             if (!block) continue;
+            m_fields->owner = ownerKey(block);
             auto p = block->getPosition();
             auto [x, y] = cellOf(p);
             if (block->m_objectType != GameObjectType::Solid) { other(block); continue; }
+            if (!isFullBlock(block)) { fitted(block); continue; }
 
             unsigned h = hashCell(x, y);
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
