@@ -571,7 +571,6 @@ class $modify(DecoUI, EditorUI) {
         if (m_selectedObject) consider(m_selectedObject);
         else if (m_selectedObjects) for (auto o : CCArrayExt<GameObject*>(m_selectedObjects)) consider(o);
         if (blocks.empty()) { FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show(); return; }
-        if (blocks.size() > 150) { FLAlertLayer::create("Free Deco", "Select 150 objects or less at a time.", "OK")->show(); return; }
 
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (!o || o->m_editorLayer == DECO_LAYER) continue;
