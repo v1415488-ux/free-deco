@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -53,6 +54,23 @@ static Theme const THEMES[41] = {
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
 };
 
+// 12 цветовых пресетов для кнопки Palette
+struct PalettePreset { char const* name; int h, s, v; };
+static PalettePreset const PALETTES[12] = {
+    {"Sunset", 20, 90, 100},
+    {"Ocean", 200, 85, 95},
+    {"Neon", 300, 100, 100},
+    {"Pastel", 330, 45, 100},
+    {"Forest", 120, 70, 85},
+    {"Fire", 10, 95, 100},
+    {"Ice", 190, 50, 100},
+    {"Gold", 45, 90, 100},
+    {"Void", 270, 80, 60},
+    {"Mint", 160, 55, 95},
+    {"Blood", 350, 90, 80},
+    {"Grey", 0, 0, 70},
+};
+
 static constexpr int SQUARE = 211;
 static constexpr int DECO_LAYER = 999;
 static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
@@ -71,10 +89,22 @@ static ccColor3B hsv(float h, float s, float v) {
 
 class $modify(DecoUI, EditorUI) {
     struct Fields {
-        int style = 0; bool bg = false; bool custom = false;
-        int hue = 200; int sat = 80; int val = 90;
-        CCNode* panel = nullptr; CCNode* art = nullptr; CCNode* drawing = nullptr;
+        int style = 0;
+        bool bg = false;
+        bool custom = false;
+        int hue = 200, sat = 80, val = 90;
+        int paletteIndex = 0;
+        int density = 1; // 0 = Low, 1 = Med, 2 = High
+        // Undo / Redo
+        std::vector<int> undoStyles;
+        std::vector<int> redoStyles;
+        int undoPos = 0;
+        CCNode* panel = nullptr;
+        CCNode* art = nullptr;
+        CCNode* drawing = nullptr;
         CCLabelBMFont* label = nullptr;
+        CCLabelBMFont* paletteLabel = nullptr;
+        CCLabelBMFont* densityLabel = nullptr;
     };
 
     bool init(LevelEditorLayer* layer) {
@@ -90,34 +120,98 @@ class $modify(DecoUI, EditorUI) {
         this->addChild(open, 100);
 
         auto panel = CCNode::create();
-        auto back = CCLayerColor::create(ccc4(20,14,40,235), 320, 245);
-        back->setPosition({cx - 160, cy - 140}); panel->addChild(back);
-        auto art = CCNode::create(); art->setPosition({cx - 45, cy + 20}); panel->addChild(art, 1);
-        auto label = CCLabelBMFont::create("", "bigFont.fnt"); label->setScale(.4f); label->setPosition({cx, cy + 88}); panel->addChild(label, 2);
+        auto back = CCLayerColor::create(ccc4(20,14,40,235), 360, 290);
+        back->setPosition({cx - 180, cy - 160}); panel->addChild(back);
+        auto art = CCNode::create(); art->setPosition({cx - 65, cy + 25}); panel->addChild(art, 1);
+        auto label = CCLabelBMFont::create("", "bigFont.fnt"); label->setScale(.4f); label->setPosition({cx, cy + 105}); panel->addChild(label, 2);
+        auto paletteLabel = CCLabelBMFont::create("", "bigFont.fnt"); paletteLabel->setScale(.35f); paletteLabel->setPosition({cx, cy + 85}); panel->addChild(paletteLabel, 2);
+        auto densityLabel = CCLabelBMFont::create("", "bigFont.fnt"); densityLabel->setScale(.35f); densityLabel->setPosition({cx, cy + 65}); panel->addChild(densityLabel, 2);
+
         auto menu = CCMenu::create(); menu->setPosition({cx, cy});
-        button(menu, "<", {-135, 20}, .7f, menu_selector(DecoUI::onPrev));
-        button(menu, ">", {135, 20}, .7f, menu_selector(DecoUI::onNext));
-        button(menu, "-10", {-100, -45}, .6f, menu_selector(DecoUI::onBack10));
+        button(menu, "<", {-150, 20}, .7f, menu_selector(DecoUI::onPrev));
+        button(menu, ">", {150, 20}, .7f, menu_selector(DecoUI::onNext));
+        button(menu, "-10", {-110, -45}, .6f, menu_selector(DecoUI::onBack10));
         button(menu, "Random", {0, -45}, .6f, menu_selector(DecoUI::onRandom));
-        button(menu, "+10", {100, -45}, .6f, menu_selector(DecoUI::onNext10));
-        button(menu, "Deco", {-95, -82}, .7f, menu_selector(DecoUI::onApply));
-        button(menu, "Clear", {0, -82}, .7f, menu_selector(DecoUI::onClear));
-        button(menu, "BG", {65, -82}, .7f, menu_selector(DecoUI::onBackground));
-        button(menu, "X", {125, -82}, .7f, menu_selector(DecoUI::onToggle));
-        char const* names[7] = {"Color", "H-", "H+", "S-", "S+", "V-", "V+"};
-        for (int i = 0; i < 7; i++) {
-            auto spr = ButtonSprite::create(names[i]); spr->setScale(.5f);
-            auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(DecoUI::onColor));
-            btn->setPosition({-132.f + i * 44.f, -118.f}); btn->setTag(i); menu->addChild(btn);
-        }
+        button(menu, "+10", {110, -45}, .6f, menu_selector(DecoUI::onNext10));
+        button(menu, "Deco", {-120, -82}, .7f, menu_selector(DecoUI::onApply));
+        button(menu, "Clear", {-40, -82}, .7f, menu_selector(DecoUI::onClear));
+        button(menu, "Undo", {40, -82}, .7f, menu_selector(DecoUI::onUndo));
+        button(menu, "Redo", {120, -82}, .7f, menu_selector(DecoUI::onRedo));
+        button(menu, "Pal", {-130, -115}, .6f, menu_selector(DecoUI::onPalette));
+        button(menu, "H-", {-65, -115}, .55f, menu_selector(DecoUI::onHueMinus));
+        button(menu, "H+", {0, -115}, .55f, menu_selector(DecoUI::onHuePlus));
+        button(menu, "S-", {65, -115}, .55f, menu_selector(DecoUI::onSatMinus));
+        button(menu, "S+", {130, -115}, .55f, menu_selector(DecoUI::onSatPlus));
+        button(menu, "V-", {-100, -145}, .55f, menu_selector(DecoUI::onValMinus));
+        button(menu, "V+", {-35, -145}, .55f, menu_selector(DecoUI::onValPlus));
+        button(menu, "Dens", {45, -145}, .6f, menu_selector(DecoUI::onDensity));
+        button(menu, "BG", {120, -145}, .6f, menu_selector(DecoUI::onBackground));
+        button(menu, "X", {150, 20}, .7f, menu_selector(DecoUI::onToggle));
         panel->addChild(menu, 3); panel->setVisible(false); this->addChild(panel, 200);
         m_fields->panel = panel; m_fields->art = art; m_fields->label = label;
+        m_fields->paletteLabel = paletteLabel; m_fields->densityLabel = densityLabel;
         shift(0);
         syncLayerVisibility();
         return true;
     }
 
     void onToggle(CCObject*) { if (m_fields->panel) m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
+
+    void pushUndo() {
+        auto& f = *m_fields.self();
+        f.undoStyles.push_back(f.style);
+        if (f.undoStyles.size() > 64) f.undoStyles.erase(f.undoStyles.begin());
+        f.redoStyles.clear();
+    }
+
+    void onUndo(CCObject*) {
+        auto& f = *m_fields.self();
+        if (f.undoStyles.size() < 2) return;
+        f.redoStyles.push_back(f.undoStyles.back());
+        f.undoStyles.pop_back();
+        f.style = f.undoStyles.back();
+        preview();
+        updateLabels();
+    }
+
+    void onRedo(CCObject*) {
+        auto& f = *m_fields.self();
+        if (f.redoStyles.empty()) return;
+        int st = f.redoStyles.back();
+        f.redoStyles.pop_back();
+        f.undoStyles.push_back(st);
+        f.style = st;
+        preview();
+        updateLabels();
+    }
+
+    void updateLabels() {
+        auto& f = *m_fields.self();
+        static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
+        auto text = fmt::format("{}/246 {} {}", f.style + 1, THEMES[themeIndex()].name, KINDS[f.style % 6]);
+        if (f.label) f.label->setString(text.c_str());
+        auto pText = f.custom ? fmt::format("Pal: {}  H{} S{} V{}", PALETTES[f.paletteIndex % 12].name, f.hue, f.sat, f.val)
+                              : std::string("Pal: Theme");
+        if (f.paletteLabel) f.paletteLabel->setString(pText.c_str());
+        static char const* DENS[3] = {"Dens: Low", "Dens: Med", "Dens: High"};
+        if (f.densityLabel) f.densityLabel->setString(DENS[std::clamp(f.density, 0, 2)]);
+    }
+
+    void onPalette(CCObject*) {
+        auto& f = *m_fields.self();
+        f.paletteIndex = (f.paletteIndex + 1) % 12;
+        auto& p = PALETTES[f.paletteIndex];
+        f.custom = true;
+        f.hue = p.h; f.sat = p.s; f.val = p.v;
+        preview();
+        updateLabels();
+    }
+
+    void onDensity(CCObject*) {
+        auto& f = *m_fields.self();
+        f.density = (f.density + 1) % 3;
+        updateLabels();
+    }
 
     void onColor(CCObject* sender) {
         int i = static_cast<CCNode*>(sender)->getTag();
@@ -130,6 +224,7 @@ class $modify(DecoUI, EditorUI) {
         if (i == 5) f.val = std::max(20, f.val - 10);
         if (i == 6) f.val = std::min(100, f.val + 10);
         preview();
+        updateLabels();
     }
 
     void onBackground(CCObject*) {
@@ -168,11 +263,11 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void shift(int d) {
-        static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
-        int st = (m_fields->style + d % 246 + 246) % 246;
-        m_fields->style = st;
-        auto text = fmt::format("{}/246 {} {}", st + 1, THEMES[themeIndex()].name, KINDS[st % 6]);
-        if (m_fields->label) m_fields->label->setString(text.c_str());
+        auto& f = *m_fields.self();
+        int st = (f.style + d % 246 + 246) % 246;
+        pushUndo();
+        f.style = st;
+        updateLabels();
         preview();
     }
 
@@ -524,12 +619,9 @@ class $modify(DecoUI, EditorUI) {
         if (D && Rt) put({p.x + 17.5f, p.y - 17.5f}, 7.5f, .8f, LINE, ZLayer::B1, 4, 45);
     }
 
-    // Автоскрытие декора на слое 0. Без m_isHidden и без updateLayerButtons.
     void syncLayerVisibility() {
         if (!m_editorLayer || !m_editorLayer->m_objects) return;
-        bool onLayer0 = false;
-        // Если m_currentLayer не компилится — замени на m_selectedLayer
-        onLayer0 = (m_editorLayer->m_currentLayer == 0);
+        bool onLayer0 = (m_editorLayer->m_currentLayer == 0);
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (!o || o->m_editorLayer != DECO_LAYER) continue;
             o->setVisible(!onLayer0);
@@ -579,10 +671,16 @@ class $modify(DecoUI, EditorUI) {
             if (modern) { put(p, 30, 30, BODY, ZLayer::T1, 1); drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); }
             else drawClassic(s, p, h, open(0,1), open(0,-1));
 
+            // Density: 0 = Low (реже), 1 = Med (как было), 2 = High (чаще)
+            int dens = m_fields->density;
+            int faceMod = dens == 0 ? 5 : dens == 1 ? 3 : 2;
+            int topMod  = dens == 0 ? 4 : dens == 1 ? 2 : 1;
+            int hangMod = dens == 0 ? 5 : dens == 1 ? 3 : 2;
+
             if (kind >= 2) {
-                if (h % 3 == 0) item(SETS[s].face, p, 16, 0);
-                if (open(0,1) && h % 2 == 0) item(SETS[s].top, p, 30, 1);
-                if (open(0,-1) && h % 3 == 1) item(SETS[s].hang, p, 30, -1);
+                if (h % faceMod == 0) item(SETS[s].face, p, 16, 0);
+                if (open(0,1) && h % topMod == 0) item(SETS[s].top, p, 30, 1);
+                if (open(0,-1) && h % hangMod == 0) item(SETS[s].hang, p, 30, -1);
             }
             if (kind == 3) {
                 if (open(0,1)) glow(p, 0, 1, 0);
