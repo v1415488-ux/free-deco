@@ -3,16 +3,10 @@
 #include <set>
 #include <vector>
 #include <algorithm>
-#include <unordered_map>
 using namespace geode::prelude;
 
-// --- CONFIGURATION & THEMES ---
-
-struct Theme { 
-    char const* name; 
-    ccColor3B line, light, body, back, bg; 
-};
-
+// 30 separate decor styles, each with its own shapes and colors
+struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
 static Theme const THEMES[42] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
@@ -58,388 +52,712 @@ static Theme const THEMES[42] = {
     {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}},
 };
 
-// --- CONSTANTS ---
-static constexpr int SQUARE_ID = 211; 
-static constexpr int DECO_LAYER = 999; // Custom layer for our deco
-static constexpr int LINE_CH = 900, LIGHT_CH = 901, BODY_CH = 902, FAR_CH = 903, BG_CH = 1000;
-
+static constexpr int SQUARE = 211, DECO_LAYER = 999;
+static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
 using Cell = std::pair<int,int>;
-
-// Helper: Convert world pos to grid cell
-static Cell cellOf(CCPoint p) { 
-    return { (int)std::lround((p.x - 15) / 30), (int)std::lround((p.y - 15) / 30) }; 
-}
-
-// Helper: Deterministic hash for procedural generation
+static Cell cellOf(CCPoint p) { return { (int)std::lround((p.x - 15) / 30), (int)std::lround((p.y - 15) / 30) }; }
 static unsigned hashCell(int x, int y) {
     unsigned h = (unsigned)x * 73856093u ^ (unsigned)y * 19349663u;
     return h ^ (h >> 13);
 }
 
-// --- MOD CLASS ---
-
-class $modify(SmartDecoUI, EditorUI) {
-    struct Fields { 
-        int style = 0; 
-        bool panelVisible = false; 
-        CCNode* panel = nullptr; 
-        CCNode* previewNode = nullptr; 
-        CCLabelBMFont* label = nullptr; 
-    };
-
-    // --- INITIALIZATION ---
+class $modify(DecoUI, EditorUI) {
+    struct Fields { int style = 0; bool bg = true; bool custom = false; int hue = 200; int sat = 80; int val = 90; CCNode* panel = nullptr; CCNode* art = nullptr; CCNode* drawing = nullptr; CCLabelBMFont* label = nullptr; };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
-        
         auto win = CCDirector::get()->getWinSize();
         float cx = win.width / 2, cy = win.height / 2;
-
-        // 1. Create Toggle Button
-        auto menuToggle = CCMenu::create();
-        menuToggle->setPosition(0, 0);
-        
-        auto btnSprite = ButtonSprite::create("SD"); // Smart Deco
-        btnSprite->setScale(0.5f);
-        auto btn = CCMenuItemSpriteExtra::create(btnSprite, this, menu_selector(SmartDecoUI::onTogglePanel));
-        btn->setPosition({95, cy - 10}); // Position near other editor buttons
-        menuToggle->addChild(btn);
-        this->addChild(menuToggle, 100);
-
-        // 2. Create Main Panel
-        auto panel = CCNode::create();
-        auto bg = CCLayerColor::create(ccc4(20, 20, 30, 240), 340, 260);
-        bg->setAnchorPoint({0.5f, 0.5f});
-        bg->setPosition({cx, cy});
-        panel->addChild(bg);
-
-        // Preview Area
-        auto preview = CCNode::create();
-        preview->setPosition({cx, cy + 40});
-        panel->addChild(preview, 1);
-        m_fields->previewNode = preview;
-
-        // Label
-        auto label = CCLabelBMFont::create("", "bigFont.fnt");
-        label->setScale(0.45f);
-        label->setPosition({cx, cy + 95});
-        panel->addChild(label, 2);
-        m_fields->label = label;
-
-        // Controls Menu
-        auto controls = CCMenu::create();
-        controls->setPosition({cx, cy - 40});
-        
-        auto createBtn = [&](const char* txt, float x, float y, SEL_MenuHandler sel) {
-            auto s = ButtonSprite::create(txt);
-            s->setScale(0.6f);
-            auto b = CCMenuItemSpriteExtra::create(s, this, sel);
-            b->setPosition({x, y});
-            controls->addChild(b);
+        auto button = [&](CCMenu* menu, char const* text, CCPoint at, float scale, SEL_MenuHandler fn) {
+            auto spr = ButtonSprite::create(text);
+            spr->setScale(scale);
+            auto btn = CCMenuItemSpriteExtra::create(spr, this, fn);
+            btn->setPosition(at);
+            menu->addChild(btn);
         };
+        auto open = CCMenu::create();
+        open->setPosition({0, 0});
+        auto box = CCScale9Sprite::create("GJ_button_01.png");
+        box->setContentSize({40, 40});
+        auto boxText = CCLabelBMFont::create("deco", "bigFont.fnt");
+        boxText->setScale(.38f);
+        boxText->setPosition({20, 21});
+        box->addChild(boxText);
+        auto boxBtn = CCMenuItemSpriteExtra::create(box, this, menu_selector(DecoUI::onToggle));
+        boxBtn->setPosition({95, cy - 10});
+        open->addChild(boxBtn);
+        this->addChild(open, 100);
 
-        createBtn("<", -120, 50, menu_selector(SmartDecoUI::onPrev));
-        createBtn(">", 120, 50, menu_selector(SmartDecoUI::onNext));
-        createBtn("Apply", 0, -20, menu_selector(SmartDecoUI::onApply));
-        createBtn("Clear", 0, -60, menu_selector(SmartDecoUI::onClear));
-        createBtn("X", 150, -90, menu_selector(SmartDecoUI::onTogglePanel));
-        createBtn("Rand", -100, -60, menu_selector(SmartDecoUI::onRandom));
-
-        panel->addChild(controls, 3);
+        auto panel = CCNode::create();
+        auto back = CCLayerColor::create(ccc4(20, 14, 40, 235), 320, 245);
+        back->setPosition({cx - 160, cy - 140});
+        panel->addChild(back);
+        auto art = CCNode::create();
+        art->setPosition({cx - 45, cy + 20});
+        panel->addChild(art, 1);
+        auto label = CCLabelBMFont::create("", "bigFont.fnt");
+        label->setScale(.4f);
+        label->setPosition({cx, cy + 88});
+        panel->addChild(label, 2);
+        auto menu = CCMenu::create();
+        menu->setPosition({cx, cy});
+        button(menu, "<", {-135, 20}, .7f, menu_selector(DecoUI::onPrev));
+        button(menu, ">", {135, 20}, .7f, menu_selector(DecoUI::onNext));
+        button(menu, "+5", {-95, -45}, .55f, menu_selector(DecoUI::onNext5));
+        button(menu, "+10", {-30, -45}, .55f, menu_selector(DecoUI::onNext10));
+        button(menu, "Random", {75, -45}, .55f, menu_selector(DecoUI::onRandom));
+        button(menu, "Deco", {-95, -82}, .7f, menu_selector(DecoUI::onApply));
+        button(menu, "Clear", {0, -82}, .7f, menu_selector(DecoUI::onClear));
+        button(menu, "X", {125, -82}, .7f, menu_selector(DecoUI::onToggle));
+        panel->addChild(menu, 3);
         panel->setVisible(false);
         this->addChild(panel, 200);
-        
         m_fields->panel = panel;
-        updateUI();
+        m_fields->art = art;
+        m_fields->label = label;
+        shift(0);
+        syncLayerVisibility();
         return true;
     }
 
-    // --- UI HANDLERS ---
+    void onToggle(CCObject*) { m_fields->panel->setVisible(!m_fields->panel->isVisible()); }
 
-    void onTogglePanel(CCObject*) {
-        m_fields->panelVisible = !m_fields->panelVisible;
-        m_fields->panel->setVisible(m_fields->panelVisible);
-        if (m_fields->panelVisible) updatePreview();
+    int themeIndex() { return m_fields->style / 6; }
+
+    ccColor3B tint(ccColor3B c) {
+        int kind = themeIndex() == 41 ? 0 : m_fields->style % 6;
+        if (kind == 4) return ccc3(c.r / 2, c.g / 2, c.b * 3 / 4);
+        if (kind == 5) return ccc3(255 - c.r, 255 - c.g, 255 - c.b);
+        return c;
     }
 
-    void updateUI() {
-        int themeIdx = m_fields->style / 6;
-        int varIdx = m_fields->style % 6;
-        static const char* VARS[] = {"Base", "Tech", "Detailed", "Glow", "Nature", "Chaos"};
-        
-        std::string text = fmt::format("{}: {} [{}]", m_fields->style + 1, THEMES[themeIdx].name, VARS[varIdx]);
-        m_fields->label->setString(text.c_str());
-        updatePreview();
-    }
-
-    void shiftStyle(int delta) {
-        m_fields->style = (m_fields->style + delta + 252) % 252;
-        updateUI();
-    }
-
-    void onPrev(CCObject*) { shiftStyle(-1); }
-    void onNext(CCObject*) { shiftStyle(1); }
-    void onRandom(CCObject*) { shiftStyle(std::rand() % 252); }
-
-    // --- PREVIEW SYSTEM ---
-
-    void updatePreview() {
-        if (!m_fields->previewNode) return;
-        m_fields->previewNode->removeAllChildren();
-
-        int s = m_fields->style;
-        int tIdx = s / 6;
-        auto& theme = THEMES[tIdx];
-        
-        // Draw a mock block
-        drawProceduralBlock(m_fields->previewNode, {0,0}, s, hashCell(0,0), true, true, true, true);
-    }
-
-    // --- CORE GENERATION LOGIC ---
-
-    void onApply(CCObject*) {
-        if (!m_editorLayer || !m_editorLayer->m_objects) return;
-
-        // 1. Identify Selection
-        std::vector<GameObject*> targets;
-        if (m_selectedObject) {
-            targets.push_back(m_selectedObject);
-        } else if (m_selectedObjects && m_selectedObjects->count() > 0) {
-            for (auto obj : CCArrayExt<GameObject*>(m_selectedObjects)) {
-                if (obj) targets.push_back(obj);
-            }
+    void preview() {
+        m_fields->art->removeAllChildren();
+        int s = themeIndex();
+        auto back = CCLayerColor::create(ccc4(tint(THEMES[s].bg).r, tint(THEMES[s].bg).g, tint(THEMES[s].bg).b, 255), 150, 90);
+        back->setPosition({-30, -38});
+        m_fields->art->addChild(back);
+        m_fields->drawing = m_fields->art;
+        for (int x = 0; x < 3; x++) {
+            CCPoint p = {x * 30 + 15.f, 0};
+            put(p, 30, 30, BODY, ZLayer::T1, 1);
+            if (s != 41) depth(p, true, x == 2);
+            drawStyle(s, p, hashCell(x + 2, 3), true, true, x == 0, x == 2);
         }
+        m_fields->drawing = nullptr;
+    }
 
-        if (targets.empty()) {
-            FLAlertLayer::create("Smart Deco", "Select blocks first!", "OK")->show();
+    void shift(int d) {
+        static char const* KINDS[6] = {"Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"};
+        int st = (m_fields->style + d % 252 + 252) % 252;
+        m_fields->style = st;
+        auto text = fmt::format("{}/252 {} {}", st + 1, THEMES[themeIndex()].name, KINDS[st % 6]);
+        m_fields->label->setString(text.c_str());
+        preview();
+    }
+    void onPrev(CCObject*) { shift(-1); }
+    void onNext(CCObject*) { shift(1); }
+    void onNext5(CCObject*) { shift(5); }
+    void onNext10(CCObject*) { shift(10); }
+    void onRandom(CCObject*) { shift(1 + std::rand() % 251); }
+
+    void setChannel(int id, ccColor3B color) {
+        auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
+        action->m_color = tint(color);
+        action->m_fromColor = tint(color);
+    }
+
+    void onClear(CCObject*) {
+        this->deselectAll();
+        std::vector<GameObject*> old;
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects))
+            if (o && o->m_editorLayer == DECO_LAYER) old.push_back(o);
+        for (auto o : old) m_editorLayer->removeObject(o, true);
+    }
+
+    void put(CCPoint c, float w, float h, int ch, ZLayer z, int order, float rot = 0) {
+        if (m_fields->drawing) {
+            auto const& t = THEMES[themeIndex()];
+            ccColor3B col = tint(ch == LINE ? t.line : ch == LIGHT ? t.light : ch == BODY ? t.body : ch == FAR_CH ? t.back : t.bg);
+            auto rect = CCLayerColor::create(ccc4(col.r, col.g, col.b, 255), w, h);
+            rect->ignoreAnchorPointForPosition(false);
+            rect->setAnchorPoint({.5f, .5f});
+            rect->setPosition(c);
+            rect->setRotation(rot);
+            m_fields->drawing->addChild(rect, order);
             return;
         }
-
-        // 2. Build Grid Map for Context Awareness
-        std::set<Cell> solidCells;
-        std::set<Cell> targetCells;
-        
-        // Add all existing solids to map so we know what is "empty"
-        for (auto obj : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
-            if (obj && obj->m_objectType == GameObjectType::Solid && obj->m_editorLayer != DECO_LAYER) {
-                solidCells.insert(cellOf(obj->getPosition()));
-            }
-        }
-
-        // Add targets
-        for (auto t : targets) {
-            if (t->m_objectType == GameObjectType::Solid) {
-                targetCells.insert(cellOf(t->getPosition()));
-            }
-        }
-
-        if (targetCells.empty()) {
-             FLAlertLayer::create("Smart Deco", "Selected objects are not valid blocks.", "OK")->show();
-             return;
-        }
-
-        // 3. Setup Colors
-        setupColors(m_fields->style / 6);
-
-        // 4. Generate Deco
-        int variant = m_fields->style % 6;
-        
-        for (auto cell : targetCells) {
-            CCPoint pos = { cell.first * 30.f + 15.f, cell.second * 30.f + 15.f };
-            unsigned h = hashCell(cell.first, cell.second);
-
-            // Check neighbors
-            bool hasTop = solidCells.count({cell.first, cell.second + 1}) || targetCells.count({cell.first, cell.second + 1});
-            bool hasBot = solidCells.count({cell.first, cell.second - 1}) || targetCells.count({cell.first, cell.second - 1});
-            bool hasLeft = solidCells.count({cell.first - 1, cell.second}) || targetCells.count({cell.first - 1, cell.second});
-            bool hasRight = solidCells.count({cell.first + 1, cell.second}) || targetCells.count({cell.first + 1, cell.second});
-
-            // Open sides mean air/empty space
-            bool openTop = !hasTop;
-            bool openBot = !hasBot;
-            bool openLeft = !hasLeft;
-            bool openRight = !hasRight;
-
-            // Base Block
-            createBlockBase(pos, 30, 30, BODY_CH, ZLayer::T1, 1);
-
-            // Procedural Details based on Variant and Context
-            drawSmartVariant(pos, m_fields->style, h, openTop, openBot, openLeft, openRight, variant);
-        }
-    }
-
-    void setupColors(int themeIdx) {
-        if (!m_editorLayer || !m_editorLayer->m_levelSettings) return;
-        auto em = m_editorLayer->m_levelSettings->m_effectManager;
-        if (!em) return; // Safety check
-
-        auto& t = THEMES[themeIdx];
-        auto setCol = [&](int id, ccColor3B c) {
-            auto action = em->getColorAction(id);
-            if (action) {
-                action->m_color = c;
-                action->m_fromColor = c;
-            }
-        };
-        setCol(LINE_CH, t.line);
-        setCol(LIGHT_CH, t.light);
-        setCol(BODY_CH, t.body);
-        setCol(FAR_CH, t.back);
-        setCol(BG_CH, t.bg);
-    }
-
-    // --- DRAWING HELPERS ---
-
-    // Creates a simple colored rect (fast, no texture load)
-    void createBlockBase(CCPoint pos, float w, float h, int colorID, ZLayer z, int order) {
-        // In a real mod, we might use GameObjects with scale. 
-        // For "Smart" look, we mix objects. Here we use a scaled square.
-        auto obj = m_editorLayer->createObject(SQUARE_ID, pos, true);
+        auto obj = m_editorLayer->createObject(SQUARE, c, true);
         if (!obj) return;
-        
-        obj->updateCustomScaleX(w / 30.f);
-        obj->updateCustomScaleY(h / 30.f);
+        obj->updateCustomScaleX(w / 30);
+        obj->updateCustomScaleY(h / 30);
+        obj->setRotation(rot);
+        obj->m_isNoTouch = true;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = z;
         obj->m_zOrder = order;
+        if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
+        if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
+    }
+
+    void other(GameObject* o) {
+        auto p = o->getPosition();
+        auto type = o->m_objectType;
+        float a = -o->getRotation() * 0.0174533f;
+        float flip = o->isFlipY() ? -1.f : 1.f;
+        auto at = [&](float x, float y, float w, float h, int ch, float r = 0) {
+            y *= flip;
+            CCPoint c = {p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)};
+            put(c, w, h, ch, ZLayer::B1, ch == LIGHT ? 3 : 2, o->getRotation() + r);
+        };
+        bool hazard = type == GameObjectType::Hazard || type == GameObjectType::AnimatedHazard;
+        if (hazard && (o->m_objectRadius > 0 || type == GameObjectType::AnimatedHazard)) {
+            float scale = std::abs(o->getScaleX());
+            float radius = o->m_objectRadius > 0 ? o->m_objectRadius * scale
+                                                 : o->getContentSize().width * scale / 2;
+            int count = std::clamp((int)(radius / 3), 8, 28);
+            for (int i = 0; i < count; i++) {
+                float ang = i * 6.2831853f / count;
+                float deg = -ang * 57.29578f;
+                CCPoint outer = {p.x + std::cos(ang) * (radius + 5), p.y + std::sin(ang) * (radius + 5)};
+                put(outer, 6, 6, i % 2 ? LINE : LIGHT, ZLayer::B1, 3, deg + 45);
+                CCPoint ring = {p.x + std::cos(ang) * radius, p.y + std::sin(ang) * radius};
+                put(ring, 3, radius * 6.3f / count, BODY, ZLayer::B1, 2, deg);
+            }
+            put(p, 8, 8, LINE, ZLayer::T1, 4, 45);
+            put(p, 4, 4, LIGHT, ZLayer::T1, 5, 45);
+        } else if (hazard) {
+            auto size = o->getContentSize();
+            float kx = size.width * std::abs(o->getScaleX()) / 30;
+            float ky = size.height * std::abs(o->getScaleY()) / 30;
+            auto top = [&](float x, float y, float w, float h, int ch, int order, float r = 0) {
+                y *= ky * flip;
+                x *= kx;
+                CCPoint c = {p.x + x * std::cos(a) - y * std::sin(a), p.y + x * std::sin(a) + y * std::cos(a)};
+                put(c, w, h, ch, ZLayer::T1, order, o->getRotation() + r * flip);
+            };
+            bool clean = m_fields->style % 6 == 1;
+                for (int i = 0; i < 7; i++)
+                    top(0, -13 + i * 4, (26 - i * 4) * kx, 4.2f * ky, BODY, 1);
+                float len2 = std::hypot(15 * kx, 30 * ky);
+                float deg2 = std::atan2(30 * ky, 15 * kx) * 57.29578f;
+                top(-7.5f, 0, len2, 1.6f, LINE, 4, -deg2);
+                top(7.5f, 0, len2, 1.6f, LINE, 4, deg2);
+                top(0, -14.3f, 30 * kx, 1.6f, LINE, 4);
+                if (!clean) {
+                    int v = themeIndex() % 8;
+                    auto in = [&](float x, float y, float w, float h, int ch, float r = 0) {
+                        top(x, y, w * kx, h * ky, ch, 3, r);
+                    };
+                    switch (v) {
+                        case 0:
+                            in(-4.2f, -3, 1, 19, LIGHT, 26.6f); in(4.2f, -3, 1, 19, LIGHT, -26.6f); in(0, -11.5f, 17, 1, LIGHT); break;
+                        case 1:
+                            for (int i = 0; i < 6; i++) in(5.5f - i, -12 + i * 4, 11 - i * 2.f, 4, FAR_CH); break;
+                        case 2:
+                            for (int k = 0; k < 3; k++) { float y = -10 + k * 6.f, w = 9 - k * 2.5f;
+                                in(-w / 2, y, w, 1.4f, FAR_CH, 30); in(w / 2, y, w, 1.4f, FAR_CH, -30); } break;
+                        case 3:
+                            for (int k = 0; k < 4; k++) in(0, -11 + k * 6.f, 21 - k * 6.f, 2.4f, FAR_CH); break;
+                        case 4:
+                            in(-9, -11, 3.5f, 3.5f, LIGHT, 45); in(9, -11, 3.5f, 3.5f, LIGHT, 45); in(0, 7, 3, 3, LIGHT, 45); break;
+                        case 5:
+                            in(0, -3, 3.5f, 22, FAR_CH); in(0, -3, 1, 22, LINE); break;
+                        case 6:
+                            in(0, -6, 13, 13, FAR_CH, 45); in(0, -6, 10, 10, BODY, 45); break;
+                        default:
+                            for (int k = 0; k < 4; k++) for (int side : {-1, 1})
+                                in(side * (9 - k * 2.2f), -11 + k * 4.4f, 1.8f, 1.8f, LIGHT, 45); break;
+                    }
+                }
+            at(0, -19, 22, 3, FAR_CH);
+        } else if (type == GameObjectType::Slope) {
+            auto size = o->getContentSize();
+            float w = size.width * std::abs(o->getScaleX());
+            float h = size.height * std::abs(o->getScaleY());
+            float fx = o->isFlipX() ? -1.f : 1.f;
+            float len = std::hypot(w, h);
+            float turn = o->getRotation() - std::atan2(h, w) * 57.29578f * fx * flip;
+            put(p, len, 2.5f, LINE, ZLayer::T1, 4, turn);
+            put(p, len * .7f, 1, LIGHT, ZLayer::T1, 5, turn);
+            for (float k : {-.5f, 0.f, .5f})
+                at(k * w * fx, k * h, 6, 6, k == 0 ? LIGHT : LINE, 45);
+        } else if (type == GameObjectType::Decoration) {
+            at(0, 0, 9, 9, FAR_CH, 45);
+        } else {
+            auto size = o->getContentSize();
+            float w = size.width * std::abs(o->getScaleX());
+            float h = size.height * std::abs(o->getScaleY());
+            if (h > 55 || isSpeed(o)) {
+                for (int i : {-1, 1}) {
+                    at(i * (w / 2 + 4), 0, 1.2f, h * .6f, LINE);
+                    at(0, i * (h / 2 + 5), 6, 6, LINE, 45);
+                    at(0, i * (h / 2 + 5), 2.5f, 2.5f, LIGHT, 45);
+                }
+            } else if (h < 16) {
+                at(0, -h / 2 - 3, w + 10, 3, LINE);
+                at(0, -h / 2 - 7, w, 4, BODY);
+                for (int k : {-1, 0, 1})
+                    at(k * 9, h / 2 + 9 + (k == 0 ? 7 : 0), 4, 4, LIGHT, 45);
+            } else {
+                float radius = std::max(w, h) / 2 + 7;
+                for (int i = 0; i < 12; i++) {
+                    float ang = i * 0.5235988f;
+                    float size2 = i % 3 == 0 ? 6.f : 3.f;
+                    at(std::cos(ang) * radius, std::sin(ang) * radius, size2, size2, i % 3 == 0 ? LIGHT : LINE, 45);
+                }
+                for (int i : {-1, 1}) {
+                    at(i * (radius + 10), 0, 9, 1.5f, LINE);
+                    at(0, i * (radius + 10), 1.5f, 9, LINE);
+                }
+            }
+        }
+    }
+
+    static bool isSpeed(GameObject* o) {
+        int id = o->m_objectID;
+        return (id >= 200 && id <= 203) || id == 1334;
+    }
+
+    void edge(int type, CCPoint p, int nx, int ny) {
+        auto at = [&](float along, float in, float len, float thick, int ch, float rot = 0) {
+            CCPoint c = {p.x + nx * (15 - in) + (ny ? along : 0), p.y + ny * (15 - in) + (nx ? along : 0)};
+            put(c, ny ? len : thick, ny ? thick : len, ch, ZLayer::T1, 4, rot);
+        };
+        switch (type) {
+            case 0: at(0,1,30,2,LINE); at(0,4.5f,30,.8f,LIGHT); break;
+            case 1: at(0,2.5f,30,5,LINE); at(0,2.5f,30,1.5f,BODY); break;
+            case 2: for (int k : {-10, 0, 10}) at(k,1.5f,7,3,LINE); at(0,5,30,.8f,LINE); break;
+            case 3: for (int k : {-11, 11}) { at(k,1.5f,8,3,LINE); at(k,6,2,2,LIGHT); } at(0,1,14,1,LINE); break;
+            case 4: for (int k : {-10, 0, 10}) at(k,3,4.5f,4.5f,k ? LINE : LIGHT,45); break;
+            default: at(0,.5f,30,1,LINE); at(0,3.5f,30,1,LIGHT); at(0,6.5f,30,1,LINE); break;
+        }
+    }
+
+    void ornament(int type, CCPoint p) {
+        auto at = [&](float x, float y, float w, float h, int ch, float rot = 0) {
+            put({p.x + x, p.y + 15 + y}, w, h, ch, ZLayer::B1, ch == LIGHT ? 2 : 1, rot);
+        };
+        switch (type) {
+            case 0:
+                for (int i : {-1, 0, 1}) {
+                    float size = i ? 7.f : 11.f;
+                    at(i * 8, 1, size, size, LINE, 45);
+                    at(i * 8, 1, size * .45f, size * .45f, LIGHT, 45);
+                }
+                break;
+            case 1:
+                at(0, 10, 2, 20, LINE); at(0, 13, 12, 1.5f, LINE); at(0, 22, 6, 6, LIGHT, 45);
+                break;
+            case 2:
+                for (int x : {-10, 10}) { at(x, 5, 8, 10, BODY); at(x, 11, 10, 2.5f, LINE); at(x, 5, 2, 5, LIGHT); }
+                break;
+            case 4:
+                for (int i : {-1, 1}) {
+                    at(i * 7, 7, 4, 16, LINE, i * 20);
+                    at(i * 12, 17, 2.5f, 10, LIGHT, i * 40);
+                }
+                at(0, 6, 9, 9, BODY, 45); at(0, 6, 4, 4, LIGHT, 45);
+                break;
+            case 5:
+                at(0, 9, 3, 18, LINE); at(5, 18, 12, 3, LINE); at(10, 14, 3, 8, LIGHT);
+                for (int x : {-9, 9}) at(x, 4, 2.5f, 10, LINE, x > 0 ? -30 : 30);
+                break;
+            default:
+                at(-9, 5, 2, 10, LINE); at(9, 5, 2, 10, LINE);
+                at(-5, 12, 11, 2, LINE, -35); at(5, 12, 11, 2, LINE, 35); at(0, 8, 5, 5, LIGHT, 45);
+                break;
+        }
+    }
+
+    // УМНЫЙ ДЕКОР КАК В TIDAL WAVE
+    void drawStyle(int s, CCPoint p, unsigned h, bool U, bool D, bool Lf, bool Rt) {
+        int order = 2;
+        auto R = [&](float x, float y, float w, float hh, int ch, float rot = 0) {
+            put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
+        };
+        auto G = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45); };
+        
+        int themeIdx = themeIndex();
+        int variant = h % 8; // 8 вариантов для большего разнообразия
+        
+        // 1. Базовый фон блока
+        R(0, 0, 28, 28, BODY);
+        
+        // 2. Умные края - учитываем открытые стороны
+        if (U) {
+            // Верхняя грань открыта - рисуем крышу/шипы
+            R(0, 13, 26, 2, LINE);
+            R(0, 10, 22, 1, LIGHT);
+            if (variant % 3 == 0) {
+                // Шипы вверх
+                for (int k : {-8, 0, 8}) {
+                    G(k, 15, 4, LINE);
+                    G(k, 15, 2, LIGHT);
+                }
+            } else if (variant % 3 == 1) {
+                // Зубцы
+                for (int k : {-10, -5, 0, 5, 10}) {
+                    R(k, 15, 2, 3, LINE);
+                }
+            } else {
+                // Плавная крыша с аркой
+                for (int i = -12; i <= 12; i += 3) {
+                    float yOff = std::sqrt(std::max(0.f, 144.f - i*i)) * 0.3f;
+                    R(i, 14 + yOff, 2, 2, LINE);
+                }
+            }
+        } else {
+            // Верх закрыт - рисуем соединение
+            R(0, 14, 20, 1, FAR_CH);
+        }
+        
+        if (D) {
+            // Нижняя грань открыта - рисуем фундамент/свисающие элементы
+            R(0, -13, 26, 2, LINE);
+            R(0, -10, 22, 1, LIGHT);
+            if (variant % 4 == 0) {
+                // Свисающие кристаллы
+                for (int k : {-6, 6}) {
+                    G(k, -15, 5, LINE);
+                    G(k, -15, 3, LIGHT);
+                }
+                G(0, -16, 3, FAR_CH);
+            } else if (variant % 4 == 1) {
+                // Цепи
+                for (int i = 0; i < 3; i++) {
+                    R(0, -15 - i * 4, 3, 3, FAR_CH, 45);
+                }
+            } else if (variant % 4 == 2) {
+                // Зубцы вниз
+                for (int k : {-10, -5, 0, 5, 10}) {
+                    R(k, -15, 2, 3, LINE);
+                }
+            } else {
+                // Свисающие шипы
+                for (int k : {-8, 0, 8}) {
+                    G(k, -15, 4, LINE);
+                }
+            }
+        } else {
+            // Низ закрыт
+            R(0, -14, 20, 1, FAR_CH);
+        }
+        
+        if (Lf) {
+            // Левая грань открыта
+            R(-13, 0, 2, 26, LINE);
+            R(-10, 0, 1, 22, LIGHT);
+            if (variant % 2 == 0) {
+                // Кристаллы влево
+                for (int k : {-6, 0, 6}) {
+                    G(-15, k, 4, LINE);
+                    G(-15, k, 2, LIGHT);
+                }
+            } else {
+                // Шипы влево
+                for (int k : {-8, 0, 8}) {
+                    G(-15, k, 4, LINE);
+                }
+            }
+        } else {
+            R(-14, 0, 1, 20, FAR_CH);
+        }
+        
+        if (Rt) {
+            // Правая грань открыта
+            R(13, 0, 2, 26, LINE);
+            R(10, 0, 1, 22, LIGHT);
+            if (variant % 2 == 0) {
+                // Кристаллы вправо
+                for (int k : {-6, 0, 6}) {
+                    G(15, k, 4, LINE);
+                    G(15, k, 2, LIGHT);
+                }
+            } else {
+                // Шипы вправо
+                for (int k : {-8, 0, 8}) {
+                    G(15, k, 4, LINE);
+                }
+            }
+        } else {
+            R(14, 0, 1, 20, FAR_CH);
+        }
+        
+        // 3. Углы - умные соединения
+        if (U && Lf) {
+            G(-12, 12, 3, LINE);
+            G(-12, 12, 1.5f, LIGHT);
+        }
+        if (U && Rt) {
+            G(12, 12, 3, LINE);
+            G(12, 12, 1.5f, LIGHT);
+        }
+        if (D && Lf) {
+            G(-12, -12, 3, LINE);
+            G(-12, -12, 1.5f, LIGHT);
+        }
+        if (D && Rt) {
+            G(12, -12, 3, LINE);
+            G(12, -12, 1.5f, LIGHT);
+        }
+        
+        // 4. Центральный узор в зависимости от варианта и темы
+        if (variant == 0) {
+            // Кольца
+            for (int i = 0; i < 12; i++) {
+                float ang = i * 0.5235988f;
+                R(std::cos(ang) * 8, std::sin(ang) * 8, 2, 2, FAR_CH, 45);
+            }
+            G(0, 0, 6, LIGHT);
+            G(0, 0, 3, LINE);
+        } else if (variant == 1) {
+            // Крест с ромбами
+            R(0, 0, 18, 2, LINE);
+            R(0, 0, 2, 18, LINE);
+            G(-6, -6, 4, LIGHT);
+            G(6, -6, 4, LIGHT);
+            G(-6, 6, 4, LIGHT);
+            G(6, 6, 4, LIGHT);
+        } else if (variant == 2) {
+            // Спираль
+            for (int i = 0; i < 16; i++) {
+                float ang = i * 0.392699f;
+                float r = 4 + i * 0.5f;
+                R(std::cos(ang) * r, std::sin(ang) * r, 1.5f, 1.5f, FAR_CH, ang * 57.29578f);
+            }
+            G(0, 0, 5, LINE);
+        } else if (variant == 3) {
+            // Сетка
+            for (float x : {-6, 0, 6}) {
+                for (float y : {-6, 0, 6}) {
+                    G(x, y, 2, LIGHT);
+                }
+            }
+            R(0, 0, 14, 1, LINE);
+            R(0, 0, 1, 14, LINE);
+        } else if (variant == 4) {
+            // Звезда
+            for (int i = 0; i < 8; i++) {
+                float ang = i * 0.785398f;
+                R(std::cos(ang) * 7, std::sin(ang) * 7, 3, 1, LINE, ang * 57.29578f);
+            }
+            G(0, 0, 4, LIGHT);
+        } else if (variant == 5) {
+            // Волны
+            for (int y = -8; y <= 8; y += 4) {
+                for (int x = -10; x <= 10; x += 3) {
+                    float yOff = std::sin(x * 0.3f) * 2;
+                    R(x, y + yOff, 2, 1, FAR_CH);
+                }
+            }
+        } else if (variant == 6) {
+            // Алмаз
+            R(0, 0, 16, 16, FAR_CH, 45);
+            R(0, 0, 12, 12, BODY, 45);
+            G(0, 0, 4, LIGHT);
+        } else {
+            // Хаос - случайные элементы
+            for (int i = 0; i < 6; i++) {
+                float x = ((h >> (i * 3)) & 7) * 3 - 10;
+                float y = ((h >> (i * 3 + 1)) & 7) * 3 - 10;
+                G(x, y, 2 + (i % 3), i % 2 ? LINE : LIGHT);
+            }
+        }
+        
+        // 5. Дополнительные детали в зависимости от темы
+        if (themeIdx % 5 == 0) {
+            // Точки по углам
+            if (U && Lf) G(-10, 10, 2, LIGHT);
+            if (U && Rt) G(10, 10, 2, LIGHT);
+            if (D && Lf) G(-10, -10, 2, LIGHT);
+            if (D && Rt) G(10, -10, 2, LIGHT);
+        } else if (themeIdx % 5 == 1) {
+            // Линии внутри
+            R(-8, -8, 16, 1, FAR_CH);
+            R(8, -8, 1, 16, FAR_CH);
+        } else if (themeIdx % 5 == 2) {
+            // Маленькие ромбы
+            G(-8, 0, 2, LINE);
+            G(8, 0, 2, LINE);
+            G(0, -8, 2, LINE);
+            G(0, 8, 2, LINE);
+        } else if (themeIdx % 5 == 3) {
+            // Круговые элементы
+            for (int i = 0; i < 8; i++) {
+                float ang = i * 0.785398f;
+                G(std::cos(ang) * 10, std::sin(ang) * 10, 1.5f, FAR_CH);
+            }
+        } else {
+            // Крестики
+            R(-6, -6, 3, 1, LIGHT);
+            R(-6, -6, 1, 3, LIGHT);
+            R(6, 6, 3, 1, LIGHT);
+            R(6, 6, 1, 3, LIGHT);
+        }
+    }
+
+    struct Set { int face, top, hang; };
+    static constexpr Set SETS[42] = {
+        {3086,3088,3086}, {997,3625,1764},  {1869,2865,1853}, {3624,3088,179},  {1919,407,3135},
+        {1865,2364,498},  {412,1697,1753},  {116,3381,41},    {1058,52,60},     {1856,419,3080},
+        {817,137,106},    {939,3478,3476},  {1861,1496,1473}, {1936,1856,1855}, {85,181,498},
+        {396,1832,378},   {1170,236,1754},  {658,131,179},    {1596,123,110},   {1873,908,406},
+        {2619,152,41},    {1608,1767,1757}, {1835,936,938},   {2207,2208,2620}, {223,222,224},
+        {229,405,1853},   {2416,3482,3423}, {867,2360,2362},  {1698,1857,1699}, {3624,190,134},
+        {1170,1697,1753}, {1873,908,3135},  {3086,3088,1754}, {396,151,41},     {1856,407,3080},
+        {3624,3476,3423}, {1869,2865,1855}, {412,190,134},    {3625,997,1764},  {176,3088,179},
+        {151,151,151},      {1856,3088,179},
+    };
+
+    GameObject* item(int id, CCPoint p, float target, int side) {
+        if (m_fields->drawing) return nullptr;
+        auto obj = m_editorLayer->createObject(id, p, true);
+        if (!obj) return nullptr;
+        auto size = obj->getContentSize();
+        float k = std::min(1.f, target / std::max(1.f, std::max(size.width, size.height)));
+        obj->updateCustomScaleX(k);
+        obj->updateCustomScaleY(k);
+        if (side) this->moveObject(obj, {0, side * (15 + size.height * k / 2)});
+        if (side < 0 && (id == 179 || id == 123)) obj->setRotation(180);
         obj->m_isNoTouch = true;
-        
-        if (obj->m_baseColor) obj->m_baseColor->m_colorID = colorID;
-        if (obj->m_detailColor) obj->m_detailColor->m_colorID = colorID;
+        obj->m_editorLayer = DECO_LAYER;
+        obj->m_zLayer = side ? ZLayer::B1 : ZLayer::T1;
+        obj->m_zOrder = 5;
+        if (obj->m_baseColor) obj->m_baseColor->m_colorID = LINE;
+        if (obj->m_detailColor) obj->m_detailColor->m_colorID = LIGHT;
+        return obj;
     }
 
-    // The "Brain" of the decoration
-    void drawSmartVariant(CCPoint center, int styleIdx, unsigned hash, bool U, bool D, bool L, bool R, int variant) {
-        int themeIdx = styleIdx / 6;
-        
-        // Helper to place small detail objects
-        auto placeDetail = [&](float x, float y, float w, float h, int col, float rot = 0) {
-            CCPoint p = { center.x + x, center.y + y };
-            auto obj = m_editorLayer->createObject(SQUARE_ID, p, true);
-            if (!obj) return;
-            obj->updateCustomScaleX(w/30.f);
-            obj->updateCustomScaleY(h/30.f);
-            obj->setRotation(rot);
-            obj->m_editorLayer = DECO_LAYER;
-            obj->m_zLayer = ZLayer::T1;
-            obj->m_zOrder = 2;
-            obj->m_isNoTouch = true;
-            if (obj->m_baseColor) obj->m_baseColor->m_colorID = col;
-            if (obj->m_detailColor) obj->m_detailColor->m_colorID = col;
-        };
-
-        // Helper for preview mode (draws to node instead of level)
-        auto placePreview = [&](CCNode* node, float x, float y, float w, float h, int col, float rot = 0) {
-             // Simplified for preview logic reuse if needed, 
-             // but here we stick to level objects for Apply and separate logic for preview.
-        };
-
-        // --- VARIANT LOGIC ---
-
-        if (variant == 0) { // BASE: Clean, minimal borders
-            if (U) placeDetail(0, 14, 28, 2, LINE_CH);
-            if (D) placeDetail(0, -14, 28, 2, LINE_CH);
-            if (L) placeDetail(-14, 0, 2, 28, LINE_CH);
-            if (R) placeDetail(14, 0, 2, 28, LINE_CH);
-            // Corner dots
-            if (hash % 3 == 0) placeDetail(0, 0, 4, 4, LIGHT_CH, 45);
-        }
-        else if (variant == 1) { // TECH: Circuit lines
-            if (U) placeDetail(0, 10, 20, 1, LIGHT_CH);
-            if (R) placeDetail(10, 0, 1, 20, LIGHT_CH);
-            // Random internal chip
-            if (hash % 2 == 0) placeDetail(-5, -5, 10, 10, FAR_CH, 45);
-        }
-        else if (variant == 2) { // DETAILED: Spikes/Gears on edges
-            if (U && hash % 2 == 0) {
-                placeDetail(-8, 16, 4, 6, LINE_CH);
-                placeDetail(8, 16, 4, 6, LINE_CH);
-            }
-            if (D && hash % 3 == 0) {
-                placeDetail(0, -18, 6, 8, BODY_CH); // Hanging bit
-            }
-            placeDetail(0, 0, 8, 8, LIGHT_CH, 45); // Center gem
-        }
-        else if (variant == 3) { // GLOW: Soft edges
-            if (U) placeDetail(0, 15, 30, 4, LIGHT_CH); // Overhang
-            if (L) placeDetail(-15, 0, 4, 30, LIGHT_CH);
-            // Inner glow
-            placeDetail(0, 0, 14, 14, BG_CH, 45);
-        }
-        else if (variant == 4) { // NATURE: Organic bumps
-            if (U) {
-                placeDetail(-10, 14, 6, 6, BODY_CH, 45);
-                placeDetail(10, 14, 6, 6, BODY_CH, 45);
-            }
-            if (hash % 4 == 0) placeDetail(0, 0, 6, 6, LIGHT_CH);
-        }
-        else { // CHAOS: Asymmetric random
-            float offset = (hash % 10) - 5;
-            placeDetail(offset, offset, 10, 10, LINE_CH, hash % 90);
-            if (R) placeDetail(16, 0, 2, 10, LIGHT_CH);
-            if (L) placeDetail(-16, 0, 2, 10, LIGHT_CH);
-        }
+    void drawClassic(int s, CCPoint p, unsigned h, bool U, bool D) {
+        auto const& set = SETS[s];
+        put(p, 30, 30, BODY, ZLayer::T1, 1);
+        item(set.face, p, h % 3 ? 28.f : 20.f, 0);
+        if (U && h % 2 == 0) item(set.top, p, 30, 1);
+        if (D && h % 3 == 0) item(set.hang, p, 30, -1);
     }
 
-    // Specific function for the Preview Window (uses CCLayerColor instead of Game Objects)
-    void drawProceduralBlock(CCNode* parent, CCPoint pos, int style, unsigned hash, bool U, bool D, bool L, bool R) {
-        int tIdx = style / 6;
-        auto& t = THEMES[tIdx];
-        int var = style % 6;
-
-        // Background
-        auto bg = CCLayerColor::create(ccc4(t.body.r, t.body.g, t.body.b, 255), 30, 30);
-        bg->setAnchorPoint({0.5, 0.5});
-        bg->setPosition(pos);
-        parent->addChild(bg);
-
-        // Simple border logic for preview
-        auto addRect = [&](float x, float y, float w, float h, ccColor3B c) {
-            auto r = CCLayerColor::create(ccc4(c.r, c.g, c.b, 255), w, h);
-            r->setAnchorPoint({0.5, 0.5});
-            r->setPosition({pos.x + x, pos.y + y});
-            parent->addChild(r);
-        };
-
-        if (U) addRect(0, 14, 28, 2, t.line);
-        if (D) addRect(0, -14, 28, 2, t.line);
-        if (L) addRect(-14, 0, 2, 28, t.line);
-        if (R) addRect(14, 0, 2, 28, t.line);
-
-        // Center detail
-        if (var % 2 == 0) {
-            auto gem = CCLayerColor::create(ccc4(t.light.r, t.light.g, t.light.b, 255), 6, 6);
-            gem->setAnchorPoint({0.5, 0.5});
-            gem->setPosition(pos);
-            gem->setRotation(45);
-            parent->addChild(gem);
-        }
+    void glow(CCPoint p, int nx, int ny, float rotation) {
+        auto obj = m_editorLayer->createObject(503, {p.x + nx * 22, p.y + ny * 22}, true);
+        if (!obj) return;
+        obj->setRotation(rotation);
+        obj->m_isNoTouch = true;
+        obj->m_editorLayer = DECO_LAYER;
+        obj->m_zLayer = ZLayer::B1;
+        if (obj->m_baseColor) obj->m_baseColor->m_colorID = LINE;
+        if (obj->m_detailColor) obj->m_detailColor->m_colorID = LINE;
     }
 
-    // --- CLEANUP ---
+    void depth(CCPoint p, bool D, bool Rt) {
+        for (int i = 1; i <= 2; i++) {
+            int ch = i == 1 ? BODY : FAR_CH;
+            if (D) put({p.x + i * 2.5f, p.y - 15 - i * 2.5f + 1.2f}, 30, 2.6f, ch, ZLayer::B1, 3 - i);
+            if (Rt) put({p.x + 15 + i * 2.5f - 1.2f, p.y - i * 2.5f}, 2.6f, 30, ch, ZLayer::B1, 3 - i);
+        }
+        if (D && Rt) put({p.x + 17.5f, p.y - 17.5f}, 7.5f, .8f, LINE, ZLayer::B1, 4, 45);
+    }
 
-    void onClear(CCObject*) {
+    void syncLayerVisibility() {
         if (!m_editorLayer || !m_editorLayer->m_objects) return;
+        bool hide = m_editorLayer->m_currentLayer == 0;
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects))
+            if (o && o->m_editorLayer == DECO_LAYER) o->setVisible(!hide);
+    }
 
-        // Collect all deco objects
-        std::vector<GameObject*> toRemove;
-        for (auto obj : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
-            if (obj && obj->m_editorLayer == DECO_LAYER) {
-                toRemove.push_back(obj);
+    void onApply(CCObject*) {
+        if (m_editorLayer->m_currentLayer == 0) {
+            FLAlertLayer::create("Free Deco", "Switch to a layer other than 0.", "OK")->show();
+            return;
+        }
+        std::vector<GameObject*> blocks;
+        std::set<Cell> picked, solid, used;
+        
+        blocks.reserve(1000); 
+
+        auto consider = [&](GameObject* o) {
+            if (!o || o->m_editorLayer == DECO_LAYER || (o->m_objectType == GameObjectType::Modifier && !isSpeed(o))) return;
+            if (o->m_objectType == GameObjectType::Solid
+                && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
+            blocks.push_back(o);
+        };
+        if (m_selectedObject) consider(m_selectedObject);
+        else if (m_selectedObjects) for (auto o : CCArrayExt<GameObject*>(m_selectedObjects)) consider(o);
+        if (blocks.empty()) {
+            FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show();
+            return;
+        }
+        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
+            if (o->m_editorLayer == DECO_LAYER) continue;
+            used.insert(cellOf(o->getPosition()));
+            if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
+        }
+        int s = themeIndex();
+        int kind = std::min(m_fields->style % 6, 3);
+        bool modern = kind > 0;
+        
+        modern = true; 
+        
+        if (s == 41) {
+            int v = m_fields->style % 6;
+            kind = v == 0 ? 2 : v == 3 ? 3 : 1;
+        }
+        auto const& t = THEMES[s];
+        setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
+        setChannel(FAR_CH, t.back); if (m_fields->bg) setChannel(BG_CH, t.bg);
+
+        Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
+        for (auto block : blocks) {
+            auto p = block->getPosition();
+            auto [x, y] = cellOf(p);
+            lo = {std::min(lo.first, x), std::min(lo.second, y)};
+            hi = {std::max(hi.first, x), std::max(hi.second, y)};
+            if (block->m_objectType != GameObjectType::Solid) { other(block); continue; }
+            unsigned h = hashCell(x, y);
+            auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
+
+            if (s != 41) depth(p, open(0,-1), open(1,0));
+            
+            put(p, 30, 30, BODY, ZLayer::T1, 1); 
+            drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); 
+            
+            if (kind >= 2) {
+                if (h % 3 == 0) item(SETS[s].face, p, 16, 0);
+                if (open(0,1) && h % 2 == 0) item(SETS[s].top, p, 30, 1);
+                if (open(0,-1) && h % 3 == 1) item(SETS[s].hang, p, 30, -1);
+            }
+            if (kind == 3) {
+                if (open(0,1)) glow(p, 0, 1, 0);
+                if (open(1,0)) glow(p, 1, 0, 90);
+                if (open(0,-1)) glow(p, 0, -1, 180);
+                if (open(-1,0)) glow(p, -1, 0, 270);
+                if (h % 7 == 0) item(1519, p, 20, 0);
+            }
+
+            if (modern && (s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
+                int len = 2 + h % 3;
+                for (int i = 0; i < len; i++)
+                    put({p.x, p.y - 20 - i * 9}, 5, 5, FAR_CH, ZLayer::B2, 1, 45);
+                put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
             }
         }
 
-        if (toRemove.empty()) return;
-
-        // Use EditorUI's built-in removal to support Undo/Redo
-        // Note: Geode doesn't always expose deleteObjectList directly in older versions,
-        // but removeObject usually triggers undo push if called from UI context.
-        // For safety, we remove them one by one or in batch if API allows.
-        
-        for (auto obj : toRemove) {
-            m_editorLayer->removeObject(obj, true); // 'true' usually means save to undo
+        if (s != 41 && !blocks.empty()) {
+            Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
+            for (auto b : blocks) {
+                auto [x, y] = cellOf(b->getPosition());
+                lo = {std::min(lo.first, x), std::min(lo.second, y)};
+                hi = {std::max(hi.first, x), std::max(hi.second, y)};
+            }
+            for (int x = lo.first - 2; x <= hi.first + 2; x++) {
+                for (int y = std::max(0, lo.second - 2); y <= hi.second + 2; y++) {
+                    if (used.count({x, y})) continue;
+                    CCPoint p = {x * 30 + 15.f, y * 30 + 15.f};
+                    unsigned h = hashCell(x, y);
+                    put(p, 30, 30, FAR_CH, ZLayer::B3, 0);
+                    if (h % 3 == 0) { put(p, 14, 14, BODY, ZLayer::B3, 1, 45); put(p, 4, 4, LIGHT, ZLayer::B3, 2, 45); }
+                }
+            }
         }
-        
-        FLAlertLayer::create("Smart Deco", fmt::format("Removed {} decorations.", toRemove.size()).c_str(), "OK")->show();
+        syncLayerVisibility();
     }
 };
