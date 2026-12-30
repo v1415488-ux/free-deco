@@ -1233,8 +1233,8 @@ class $modify(DecoUI, EditorUI) {
         }
 
         if (variant == 4) {
-            line(0, 0, 18, 1.5f, t.back);
-            line(0, 0, 1.5f, 18, t.back);
+            line(0, 0, 18, 1.5f, FAR_CH);
+            line(0, 0, 1.5f, 18, FAR_CH);
         }
 
         if (variant == 5) {
