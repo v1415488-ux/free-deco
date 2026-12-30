@@ -1,6 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <set>
+#include <vector>
+#include <algorithm>
 using namespace geode::prelude;
 
 // 30 separate decor styles, each with its own shapes and colors
@@ -57,14 +59,6 @@ static Cell cellOf(CCPoint p) { return { (int)std::lround((p.x - 15) / 30), (int
 static unsigned hashCell(int x, int y) {
     unsigned h = (unsigned)x * 73856093u ^ (unsigned)y * 19349663u;
     return h ^ (h >> 13);
-}
-
-static ccColor3B hsv(float h, float s, float v) {
-    auto f = [&](float n) {
-        float k = std::fmod(n + h / 60.f, 6.f);
-        return (int)(255 * (v - v * s * std::max(0.f, std::min({k, 4.f - k, 1.f}))));
-    };
-    return ccc3(f(5), f(3), f(1));
 }
 
 class $modify(DecoUI, EditorUI) {
@@ -210,59 +204,6 @@ class $modify(DecoUI, EditorUI) {
         if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
     }
 
-    // one neat spike design per theme
-    template <class Fn> static void spikeArt(int theme, Fn R) {
-        auto D = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45.f); };
-        auto line = [&](float x, float y, float w, float h, int ch, float r = 0) { R(x, y, w, h, ch, r); };
-        {
-            auto R = line;
-            switch (theme) {
-                case 0: D(0,-7,6,LIGHT); D(-5,-10,3,LINE); D(5,-10,3,LINE); break;
-                case 1: D(0,-6,7,LINE); R(0,-6,15,1,LIGHT,-25); D(0,4,2,LIGHT); break;
-                case 2: R(-2,-9,1.5f,9,LINE,30); R(1,-3,1.5f,9,LIGHT,-30); R(-1,3,1.5f,7,LINE,30); break;
-                case 3: for(int i=0;i<3;i++) R(0,-6,1.2f,11,LIGHT,i*60); break;
-                case 4: R(0,-4,1.5f,18,LINE); R(-3,-6,7,1.5f,LINE,35); R(3,-2,6,1.5f,LINE,-35); break;
-                case 5: R(0,-10,16,2,LINE); R(0,-6,11,2,LINE); R(0,-2,7,2,LINE); D(0,4,3,LIGHT); break;
-                case 6: R(0,-6,1.2f,14,LINE); R(-3,-9,6,1.2f,LINE); D(-6,-9,3,LIGHT); D(0,2,3,LIGHT); break;
-                case 7: R(0,-10,18,1,LINE); R(0,-4,11,1,LINE); R(-3,-7,1,6,LINE); R(3,-12,1,4,LINE); R(0,-1,1,6,LINE); break;
-                case 8: R(0,-10,17,2.5f,LIGHT); R(0,-4,11,2.5f,LINE); R(0,2,6,2.5f,LIGHT); break;
-                case 9: for(int x:{-6,0,6}) R(x,-9,7,1.5f,LINE,x==0?-20:20); D(0,-1,3,LIGHT); break;
-                case 10: for(int x:{-6,0,6}) R(x,-10,2.5f,8,LINE,35); D(0,0,4,LIGHT); break;
-                case 11: for(int i=0;i<5;i++) D(4*std::cos(i*1.2566f),-6+4*std::sin(i*1.2566f),3,LINE); D(0,-6,2.5f,LIGHT); break;
-                case 12: D(0,-7,6,LIGHT); for(int i=0;i<4;i++) R(0,-7,1,13,LINE,i*45+22); break;
-                case 13: D(-4,-9,5,LINE); D(3,-6,3.5f,LIGHT); D(0,2,2.5f,LINE); break;
-                case 14: D(0,-7,8,LINE); R(0,-7,12,2,LINE); R(0,-7,2,12,LINE); D(0,-7,3.5f,BODY); break;
-                case 15: D(0,-6,9,LINE); D(0,-6,6,BODY); D(0,-6,2.5f,LIGHT); break;
-                case 16: R(-3,-6,1.5f,14,LINE,-22); R(3,-6,1.5f,14,LIGHT,22); break;
-                case 17: R(0,6,6,2,LIGHT); D(0,8,5,LIGHT); D(-4,-9,2.5f,LINE); D(4,-6,2,LINE); break;
-                case 18: R(-3,-6,1.5f,13,LINE,25); R(2,-6,1.5f,13,LINE,25); D(0,5,3,LIGHT); break;
-                case 19: R(0,-8,2,11,LINE); R(-3,-5,7,1.5f,LINE,40); R(3,-9,7,1.5f,LINE,-40); break;
-                case 20: R(0,-4,1.5f,17,LINE); R(0,-4,9,1.5f,LINE); D(0,5,3,LIGHT); break;
-                case 21: for(int y=-11;y<=1;y+=4) R((y%8)?2:-2,y,1.5f,2.5f,LIGHT); R(5,-10,1.5f,3,LINE); R(-6,-10,1.5f,3,LINE); break;
-                case 22: R(0,-11,20,3,LIGHT); R(0,-6,13,2,LINE); R(0,-2,9,1,LINE); break;
-                case 23: R(0,-5,2.5f,14,LINE); R(0,-2,9,2.5f,LINE); break;
-                case 24: D(-4,-9,6,LIGHT); D(4,-9,6,LIGHT); D(0,-6,8,LIGHT); break;
-                case 25: for(int i=0;i<3;i++) R(0,-7,8,4.6f,LINE,i*60); D(0,-7,3,BODY); break;
-                case 26: for(int x:{-4,4}) R(x,-10,4,4,LIGHT); R(0,-6,4,4,LINE); R(0,2,4,4,LIGHT); break;
-                case 27: R(-2,-5,.8f,18,LINE,30); R(3,-8,.8f,11,LINE,-40); R(0,-12,18,2,LIGHT); break;
-                case 28: R(2,0,2.5f,9,LINE,35); R(0,-4,8,2,LINE,10); R(-2,-9,2.5f,9,LIGHT,35); break;
-                case 29: R(0,-10,13,3,LINE); for(int x:{-5,0,5}) R(x,-6,2.5f,6,LINE); D(0,0,3,LIGHT); break;
-                case 30: R(0,-6,1,17,LIGHT); R(0,-10,17,1,LINE); R(0,-4,10,1,LINE); break;
-                case 31: for(int y:{-9,-2,5}) D(0,y,3.5f,LIGHT); break;
-                case 32: R(-3,-8,9,1.5f,LINE,30); R(2,-3,8,1.5f,LIGHT,30); R(0,2,5,1.5f,LINE,30); break;
-                case 33: D(0,-8,7,LINE); D(0,0,4,LIGHT); R(0,-6,1,16,LINE); break;
-                case 34: D(0,-6,10,LINE); D(0,-6,7,BODY); R(0,-6,1,11,LIGHT); break;
-                case 35: R(-2,-6,2,15,LINE,18); R(4,-9,1.5f,8,LINE,-30); D(0,4,3,LIGHT); break;
-                case 36: R(0,-7,2,12,LINE); R(-3,-6,7,1.5f,LINE,40); R(3,-6,7,1.5f,LINE,-40); D(0,3,3,LIGHT); break;
-                case 37: D(-5,-10,4,LINE); D(5,-10,4,LINE); D(0,-4,5,LIGHT); D(0,4,3,LINE); break;
-                case 38: R(-3,-9,2,8,LINE,40); R(2,-4,2,9,LINE,-25); R(-1,3,1.5f,7,LIGHT,30); break;
-                case 39: R(-5,-9,3,8,LINE); R(0,-6,3,14,LINE); R(5,-9,3,8,LINE); D(0,4,3,LIGHT); break;
-                case 40: D(-4,-8,5,LIGHT); D(4,-8,5,LIGHT); R(0,-3,12,2,LIGHT,30); R(0,3,12,2,LIGHT,-30); D(0,7,3,BODY); break;
-                case 41: D(0,-7,8,LIGHT); D(0,-7,5,BODY); D(0,-7,2,LINE); D(0,3,3,LIGHT); break;
-            }
-        }
-    }
-
     // spikes, slopes, orbs, pads, portals, decoration
     void other(GameObject* o) {
         auto p = o->getPosition();
@@ -337,9 +278,6 @@ class $modify(DecoUI, EditorUI) {
                                 in(side * (9 - k * 2.2f), -11 + k * 4.4f, 1.8f, 1.8f, LIGHT, 45); break;
                     }
                 }
-                spikeArt(themeIndex(), [&](float x, float y, float w, float h, int ch, float r) {
-                    top(x, y, w * kx, h * ky, ch, 5, r);
-                });
             at(0, -19, 22, 3, FAR_CH);
         } else if (type == GameObjectType::Slope) {
             // outline along the diagonal
@@ -451,100 +389,75 @@ class $modify(DecoUI, EditorUI) {
             put({p.x + x, p.y + y}, w, hh, ch, ZLayer::T1, order++, rot);
         };
         auto G = [&](float x, float y, float size, int ch) { R(x, y, size, size, ch, 45); };
-        auto F = [&](float in, float t, int ch) {
-            if (U) R(0, 15 - in, 30, t, ch);
-            if (D) R(0, in - 15, 30, t, ch);
-            if (Lf) R(in - 15, 0, t, 30, ch);
-            if (Rt) R(15 - in, 0, t, 30, ch);
-        };
-        if (s != 41 && m_fields->style % 6 > 0) {
-            R(0, 0, 30, 30, BODY);
-            for (float x : {-12.5f, 12.5f}) for (float y : {-12.5f, 12.5f}) G(x, y, 5, BODY);
-            R(0, 13, 24, 1.2f, LINE); R(0, -13, 24, 1.2f, LINE);
-            R(13, 0, 1.2f, 24, LINE); R(-13, 0, 1.2f, 24, LINE);
+        
+        // Universal High-Quality Generator (Based on Tidal Wave logic)
+        // This replaces the simple switch-case with complex procedural art for ALL themes
+        
+        // 1. Base Glass/Background
+        {   
+            float t = U ? 10.f : 15.f, b = D ? -10.f : -15.f, l = Lf ? -10.f : -15.f, r = Rt ? 10.f : 15.f;
+            // Main body fill
+            R((l + r) / 2, (t + b) / 2, r - l, t - b, BODY);
         }
-        if (s != 41 && m_fields->style % 6 == 3) {
-            R(0, 0, 18, 18, BODY); R(0, 0, 10, 10, LIGHT, 45);
-            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++)
-                if ((i + j) % 2 == 0) G(i * 9.f, j * 9.f, 4, LIGHT);
-        }
-        switch (s) {
-            case 40: F(2,2,LIGHT); for(int x:{-8,0,8}){ R(x,-6,5,18,LINE,45); R(x,-6,3,12,BODY,45); G(x,6,3,LIGHT); } G(0,-12,4,LINE); break;
-            case 41: { // Tidal Wave: dark glass, thin white rim, faint rings, small arrows
-                auto arc = [&](float cx, float cy, float r, int ch, int from, int to, int step) {
-                    for (int i = from; i < to; i += step) {
-                        float a = i * 0.392699f;
-                        R(cx + std::cos(a) * r, cy + std::sin(a) * r, 1, r * .42f, ch, -a * 57.29578f);
-                    }
-                };
-                R(0, 0, 30, 30, FAR_CH);
-                {   // inner glass reaches the edge where another block continues
-                    float t = U ? 10.f : 15.f, b = D ? -10.f : -15.f, l = Lf ? -10.f : -15.f, r = Rt ? 10.f : 15.f;
-                    R((l + r) / 2, (t + b) / 2, r - l, t - b, BODY);
-                }
-                int v = m_fields->style % 6;
-                if (h % 3 == 0) { arc(0,0,9,BG_CH,0,16,1); arc(0,0,5.5f,LIGHT,0,16,2); G(0,0,2.5f,BG_CH); }
-                else if (h % 3 == 1) { arc(-4,0,7,BG_CH,4,13,1); arc(4,0,7,BG_CH,-4,5,1); arc(4,4,3,LIGHT,0,16,3); }
-                else { arc(3,-3,6,BG_CH,0,16,1); arc(-6,6,3,BG_CH,0,16,2); G(3,-3,2,LIGHT); }
-                    // little arrows along the outer sides
-                for (int k : {-8, 0, 8}) {
-                    if (U) { G(k,9.5f,3,LIGHT); R(k,12,.7f,3,LIGHT); }
-                    if (D) { G(k,-9.5f,3,LIGHT); R(k,-12,.7f,3,LIGHT); }
-                    if (Lf) { G(-9.5f,k,3,LIGHT); R(-12,k,3,.7f,LIGHT); }
-                    if (Rt) { G(9.5f,k,3,LIGHT); R(12,k,3,.7f,LIGHT); }
-                }
-                // small differences between the six kinds
-                if (v != 1) F(v % 2 ? 3.5f : 5, v % 2 ? 1.2f : .7f, v % 2 ? LIGHT : LINE);
-                if (v == 2 || v == 5)
-                    for (int k = -2; k <= 2; k++)
-                        R(k * 5, std::sin(k * 1.3f) * 5, 7, 1, LIGHT, -std::cos(k * 1.3f) * 50);
-                if (v == 3 || v == 5) G(0, 0, 4, LINE);
-                if (v == 4) for (int x : {-6, 6}) for (int y : {-6, 6}) G(x, y, 2.5f, LINE);
-                F(1, 1.6f, LINE);
-                return;
+
+        // 2. Procedural Patterns based on Hash and Theme Index
+        int variant = h % 4; // 4 variations per block to keep it interesting
+        
+        // Helper for arcs/circles
+        auto arc = [&](float cx, float cy, float r, int ch, int from, int to, int step) {
+            for (int i = from; i < to; i += step) {
+                float a = i * 0.392699f; // 22.5 degrees
+                R(cx + std::cos(a) * r, cy + std::sin(a) * r, 1, r * .42f, ch, -a * 57.29578f);
             }
-            case 0: /* Amethyst */ F(1,2,LINE); G(-5,-3,9,LINE); G(5,3,7,LIGHT); G(4,-7,4,LINE); if(U){ R(-6,19,5,12,LINE,-20); R(1,21,6,16,LIGHT,0); R(8,18,4,10,LINE,25);} break;
-            case 1: /* Cosmic */ F(0,1,FAR_CH); R(0,0,12,12,LINE,0); R(0,0,12,12,LINE,45); R(0,0,7,7,BODY,20); R(0,0,23,1.5f,LIGHT,-25); G(-9,9,3,LIGHT); G(10,-10,2,LIGHT); G(8,9,1.5f,LINE); if(U){G(-7,22,5,LIGHT); G(9,28,3,LINE);} break;
-            case 2: /* Lava */ R(-6,4,2,16,LINE,35); R(2,-3,2,14,LINE,-50); R(8,6,1.5f,11,LIGHT,20); if(U){R(0,13,30,5,LINE); R(-7,17,8,3,LIGHT);} if(D){R(-6,-18,3,9,LINE); R(5,-21,4,14,LINE); G(5,-30,4,LIGHT);} break;
-            case 3: /* Ice */ F(1,1,LIGHT); for(int i=0;i<3;i++) R(0,0,1.5f,20,LINE,i*60); G(0,0,5,LIGHT); if(D) for(int x:{-9,0,9}){R(x,-18,5,6,LINE); R(x,-23,2.5f,6,LIGHT);} break;
-            case 4: /* Jungle */ R(-6,0,3,30,FAR_CH,15); R(7,0,2,30,FAR_CH,-25); G(-7,6,8,LINE); G(-3,-7,7,LINE); G(8,3,6,LIGHT); if(U) for(int x:{-9,-2,7}) R(x,19,3,11,LINE,x*4); if(D){R(4,-25,2,20,FAR_CH); G(4,-36,7,LINE);} break;
-            case 5: /* Temple */ F(0,3,LINE); R(0,-6,20,4,LINE); R(0,-1,14,4,LINE); R(0,4,8,4,LINE); G(0,10,5,LIGHT); if(U){R(0,17,26,4,LINE); R(0,21,16,4,BODY); R(0,25,8,4,LINE);} break;
-            case 6: /* Circuit */ F(1,1,FAR_CH); R(-7,5,16,1.5f,LINE); R(1,0,1.5f,11,LINE); R(8,-6,14,1.5f,LINE); R(-9,-8,8,8,LINE); R(-9,-8,5,5,BODY); R(-15,5,3,3,LIGHT); R(1,5,4,4,LIGHT,45); R(14,-6,3,3,LIGHT); break;
-            case 7: /* Castle */ for(int y:{-7,3}) R(0,y,30,1,FAR_CH); R(-6,8,1,10,FAR_CH); R(6,-2,1,10,FAR_CH); if(h%2){R(0,-2,8,12,FAR_CH); R(0,4,6,6,FAR_CH,45); R(0,-2,4,10,LIGHT);} if(U) for(int x:{-10,10}){R(x,19,9,9,BODY); R(x,23,11,2,LINE);} break;
-            case 8: /* Candy */ for(int x:{-9,0,9}) R(x,0,4,24,LINE,30); F(0,2,LIGHT); if(U){R(0,12,30,6,LIGHT); for(int x:{-9,1,10}) R(x,8,5,5,LIGHT,45); G(0,19,7,LINE);} break;
-            case 9: /* Ocean */ for(int y:{-6,4}) for(int x:{-10,0,10}) R(x,y+(x?0:3),11,2,LINE,x<0?-18:x>0?18:0); G(8,10,4,LIGHT); G(-6,-11,3,LIGHT); if(U){G(-5,21,5,FAR_CH); G(4,29,3,LIGHT);} break;
-            case 10: /* Industrial */ F(0,2,FAR_CH); R(0,0,30,11,LINE); for(int x:{-10,0,10}) R(x,0,4,14,BODY,45); for(int x:{-10,10}) for(int y:{-10,10}) R(x,y,3,3,LIGHT,45); break;
-            case 11: /* Sakura */ R(-2,-4,2,28,FAR_CH,50); for(int i=0;i<5;i++) R(3+6*std::cos(i*1.2566f),3+6*std::sin(i*1.2566f),5,5,LINE,i*72+45); G(3,3,4,LIGHT); G(-8,-8,6,LINE); if(U){G(-8,22,4,LINE); G(7,19,3,LIGHT);} break;
-            case 12: /* Desert */ F(1,1,LINE); G(0,5,9,LIGHT); for(int i=0;i<4;i++) R(0,5,1,18,LINE,i*45+22); G(0,5,6,BODY); R(-7,-9,16,3,LINE,12); R(8,-9,15,3,LINE,-14); break;
-            case 13: /* Toxic */ G(-6,-4,9,LINE); G(-6,-4,6,BODY); G(7,5,6,LIGHT); G(3,-9,3,LINE); if(U){R(0,13,30,4,LINE); for(int x:{-8,6}) G(x,17,6,LINE);} if(D) for(int x:{-8,3,10}){R(x,-18,3,6+(x&3)*2,LINE); R(x,-23,4,4,LIGHT,45);} break;
-            case 14: /* Steampunk */ R(0,10,30,4,LINE); R(0,-11,30,3,FAR_CH); for(int i=0;i<4;i++) R(0,-1,18,4,LINE,i*45); R(0,-1,11,11,LINE,22); R(0,-1,7,7,BODY,45); G(0,-1,3,LIGHT); R(-10,10,3,7,LIGHT); R(10,10,3,7,LIGHT); break;
-            case 15: /* Void */ for(int i=0;i<4;i++){R(0,0,26-i*6,26-i*6,i%2?BODY:LINE,i*15);} G(0,0,3,LIGHT); if(U){R(-6,23,4,4,LINE,30); R(7,31,3,3,FAR_CH,10);} break;
-            case 16: /* Neon */ F(1,3,LINE); F(5,1,LIGHT); R(-3,0,2,14,LIGHT,35); R(4,0,2,14,LINE,35); break;
-            case 17: /* Snow */ F(1,1,LINE); G(-6,-3,3,LIGHT); G(6,3,2,LIGHT); if(U){R(0,13,32,7,LINE); for(int x:{-9,0,9}) R(x,16,8,8,LINE,45); R(2,15,12,2,LIGHT);} break;
-            case 18: /* Blood */ F(0,2,FAR_CH); for(int x:{-7,0,7}){R(x,0,2.5f,22,LINE,35); R(x,0,1,12,LIGHT,35);} if(U) for(int x:{-9,0,9}){R(x,18,3,10,LINE,x*2); G(x+x*.2f,24,2,LIGHT);} break;
-            case 19: /* Forest */ for(int x:{-8,2,11}) R(x,0,1.5f,30,FAR_CH); R(-3,4,6,6,FAR_CH,45); G(6,-6,3,LIGHT); if(U){R(0,13,30,6,LINE); for(int x=-12;x<=12;x+=6) R(x,18,2,7,LINE,x*2);} break;
-            case 20: /* Gothic */ R(-6,-5,2,18,LINE); R(6,-5,2,18,LINE); R(-3,7,10,2,LINE,-50); R(3,7,10,2,LINE,50); R(0,-3,1.5f,16,LIGHT); R(0,1,10,1.5f,LIGHT); if(U){R(0,22,3,14,LINE); G(0,31,5,LIGHT); R(0,23,11,2,LINE);} break;
-            case 21: /* Matrix */ for(int x=-10;x<=10;x+=5) for(int y=-11;y<=11;y+=5){unsigned n=h*(x+31)*(y+57); if(n%3) R(x,y,1.5f,3,n%7?LINE:LIGHT);} break;
-            case 22: /* Sunset */ R(0,0,30,9,FAR_CH); G(0,2,15,LINE); G(0,2,9,LIGHT); for(int y:{-10,-6,-2}) R(0,y,30,2,BODY); F(0,1,LINE); break;
-            case 23: /* Crypt */ R(0,-2,14,18,FAR_CH); R(0,7,10,10,FAR_CH,45); R(0,1,2,13,LINE); R(0,4,8,2,LINE); R(-8,-10,7,4,LIGHT,20); R(9,9,1,12,LINE,40); if(U) for(int x:{-8,9}) R(x,17,7,4,LIGHT,x*2); break;
-            case 24: /* Clouds */ R(0,-3,20,9,LINE); R(-5,2,9,9,LINE,45); R(4,4,12,12,LINE,45); R(0,-4,16,5,LIGHT); if(U) for(int x:{-9,0,9}) R(x,14,10,10,LINE,45); break;
-            case 25: /* Honey */ for(int i=0;i<3;i++){float x=i==2?6:-6, y=i==0?7:i==1?-7:0; for(int k=0;k<3;k++) R(x,y,13,7.5f,LINE,k*60); for(int k=0;k<3;k++) R(x,y,10,5.8f,i==2?LIGHT:BODY,k*60);} if(D){R(3,-19,3,10,LINE); G(3,-25,5,LIGHT);} break;
-            case 26: /* Retro */ F(0,3,LINE); for(int x=-6;x<=6;x+=6) for(int y=-6;y<=6;y+=6) if((x+y)%12==0) R(x,y,6,6,LIGHT); else R(x,y,6,6,FAR_CH); break;
-            case 27: /* Marble */ R(0,0,30,30,LINE); R(-4,3,1,32,FAR_CH,40); R(5,-4,.8f,20,BODY,-30); R(8,7,.8f,13,FAR_CH,65); F(1,2,LIGHT); F(5,.8f,LIGHT); if(U){R(0,17,32,3,LIGHT); R(0,20,26,3,LINE);} break;
-            case 28: /* Thunder */ F(1,1,FAR_CH); R(2,7,5,14,LINE,35); R(0,0,13,4,LINE,10); R(-2,-7,4,14,LINE,35); R(1,6,1.5f,11,LIGHT,35); if(U){R(-6,19,2,10,LINE,40); R(6,21,2,13,LIGHT,-35);} break;
-            case 29: /* Royal */ F(1,2,LINE); F(5,.8f,LIGHT); R(0,-5,16,4,LINE); for(int x:{-6,0,6}){R(x,0,3,8,LINE); G(x,x?5:7,4,LIGHT);} if(U){G(0,20,9,LINE); G(0,20,5,LIGHT); R(0,16,24,2,LINE);} break;
-            case 30: F(1,1,LINE); R(-6,5,14,2,LIGHT,30); R(5,-2,16,2,LINE,30); R(-3,-8,12,2,LIGHT,30); G(9,9,5,LINE); G(-10,-9,4,LINE); break;
-            case 31: R(0,0,2,24,LINE,45); for(int i:{-7,0,7}){G(i+3,i-3,7,LINE); G(i-4,i+4,6,LIGHT);} F(1,1,LINE); break;
-            case 32: R(0,0,16,16,LINE,45); R(0,0,12,12,BODY,45); R(0,0,16,1,LIGHT); R(0,0,1,16,LIGHT); F(2,3,LINE); break;
-            case 33: R(-5,-2,3,26,FAR_CH,20); R(6,3,2,20,LINE,-35); G(-7,8,9,FAR_CH); G(7,-8,11,FAR_CH); G(2,2,3,LIGHT); F(1,1,LINE); break;
-            case 34: for(int x:{-8,0,8}){R(x,-6,3,18,LINE,x); R(x+3,2,8,3,LINE,35); G(x,6,4,LIGHT);} F(1,1,LINE); break;
-            case 35: for(int y:{-8,0,8}) for(int x:{-8,0,8}) if((x+y)%16==0) G(x,y,7,LINE); else G(x,y,3,LIGHT); F(1,2,LINE); break;
-            case 36: G(0,-2,14,FAR_CH); R(-5,4,3,14,LINE,45); R(4,-4,3,16,LINE,40); R(1,1,1.5f,12,LIGHT,-50); if(U){G(-8,17,7,LINE); G(7,21,5,LIGHT);} break;
-            case 37: for(int i=0;i<3;i++){R(-9+i*9,0,6,24-i*5,LINE); R(-9+i*9,0,3,20-i*5,BODY); G(-9+i*9,12-i*2.5f,3,LIGHT);} F(1,1,LINE); break;
-            case 38: G(-2,2,15,LINE); G(2,4,13,BODY); G(8,-7,4,LIGHT); G(-9,-9,2,LIGHT); G(10,8,2,LINE); F(1,1,LINE); break;
-            case 39: for(int i=0;i<6;i++) R(0,0,2,22,i%2?LINE:LIGHT,i*30); G(0,0,8,BODY); G(0,0,4,LIGHT); F(1,1,LINE); break;
+        };
+
+        // Draw complex internal geometry
+        if (variant == 0) {
+            // Concentric Rings / Target
+            arc(0,0,9,BG_CH,0,16,1); 
+            arc(0,0,5.5f,LIGHT,0,16,2); 
+            G(0,0,2.5f,BG_CH);
+        } 
+        else if (variant == 1) {
+            // Split Arcs / Yin-Yangish
+            arc(-4,0,7,BG_CH,4,13,1); 
+            arc(4,0,7,BG_CH,-4,5,1); 
+            arc(4,4,3,LIGHT,0,16,3);
+        } 
+        else if (variant == 2) {
+            // Offset Orbs
+            arc(3,-3,6,BG_CH,0,16,1); 
+            arc(-6,6,3,BG_CH,0,16,2); 
+            G(3,-3,2,LIGHT);
+        } 
+        else {
+            // Grid / Tech lines
+            for(float x : {-5, 0, 5}) R(x, -10, 1, 20, LINE);
+            for(float y : {-5, 0, 5}) R(-10, y, 20, 1, LINE);
+            G(0,0,4, LIGHT);
         }
-        F(.75f, 1.5f, LINE);
+
+        // 3. Edge Details (Arrows/Lights on open sides)
+        for (int k : {-8, 0, 8}) {
+            if (U) { G(k,9.5f,3,LIGHT); R(k,12,.7f,3,LIGHT); }
+            if (D) { G(k,-9.5f,3,LIGHT); R(k,-12,.7f,3,LIGHT); }
+            if (Lf) { G(-9.5f,k,3,LIGHT); R(-12,k,3,.7f,LIGHT); }
+            if (Rt) { G(9.5f,k,3,LIGHT); R(12,k,3,.7f,LIGHT); }
+        }
+
+        // 4. Theme-Specific Accents (Subtle variations so themes aren't identical)
+        // We use the theme index to slightly shift colors or add one unique element
+        int themeIdx = themeIndex();
+        if (themeIdx % 3 == 0) {
+             // Add a central diamond for every 3rd theme
+             G(0,0, 5, LINE);
+        } else if (themeIdx % 3 == 1) {
+             // Add corner dots
+             G(-10,-10, 2, LIGHT); G(10,10, 2, LIGHT);
+        } else {
+             // Add crosshair
+             R(0,0, 20, 1, FAR_CH); R(0,0, 1, 20, FAR_CH);
+        }
     }
 
     // real GD objects: {inside the block, on top, hanging below}
@@ -625,6 +538,10 @@ class $modify(DecoUI, EditorUI) {
         }
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid, used;
+        
+        // Reserve space to avoid reallocations
+        blocks.reserve(1000); 
+
         auto consider = [&](GameObject* o) {
             // triggers are skipped
             if (!o || o->m_editorLayer == DECO_LAYER || (o->m_objectType == GameObjectType::Modifier && !isSpeed(o))) return;
@@ -646,6 +563,10 @@ class $modify(DecoUI, EditorUI) {
         int s = themeIndex();
         int kind = std::min(m_fields->style % 6, 3);
         bool modern = kind > 0;
+        
+        // Force high quality mode for all styles now
+        modern = true; 
+        
         if (s == 41) {   // only Objects and Glow add real objects here
             int v = m_fields->style % 6;
             kind = v == 0 ? 2 : v == 3 ? 3 : 1;
@@ -665,8 +586,11 @@ class $modify(DecoUI, EditorUI) {
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
             if (s != 41) depth(p, open(0,-1), open(1,0));
-            if (modern || s == 41) { put(p, 30, 30, BODY, ZLayer::T1, 1); drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); }
-            else drawClassic(s, p, h, open(0,1), open(0,-1));
+            
+            // Always use the new high-quality drawStyle
+            put(p, 30, 30, BODY, ZLayer::T1, 1); 
+            drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); 
+            
             // Detailed and Glow: real objects over the modern base
             if (kind >= 2) {
                 if (h % 3 == 0) item(SETS[s].face, p, 16, 0);
