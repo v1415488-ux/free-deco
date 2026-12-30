@@ -1,10 +1,25 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
 #include <set>
+#include <utility>
+#include <vector>
+
 using namespace geode::prelude;
 
-// 30 separate decor styles, each with its own shapes and colors
-struct Theme { char const* name; ccColor3B line, light, body, back, bg; };
+// ============================================================
+// THEMES
+// ============================================================
+
+struct Theme {
+    char const* name;
+    ccColor3B line, light, body, back, bg;
+};
+
 static Theme const THEMES[42] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
@@ -47,57 +62,133 @@ static Theme const THEMES[42] = {
     {"Midnight", {140,140,255}, {255,255,255}, {8,8,40}, {20,20,80}, {2,2,14}},
     {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
-    {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}},
+    {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}}
 };
 
-static constexpr int SQUARE = 211, DECO_LAYER = 999;
-static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 904;
-using Cell = std::pair<int,int>;
+// ============================================================
+// CONSTANTS AND HELPERS
+// ============================================================
+
+static constexpr int SQUARE = 211;
+static constexpr int DECO_LAYER = 999;
+
+static constexpr int LINE = 900;
+static constexpr int LIGHT = 901;
+static constexpr int BODY = 902;
+static constexpr int FAR_CH = 903;
+static constexpr int BG_CH = 904;
+
+using Cell = std::pair<int, int>;
 
 static Cell cellOf(CCPoint p) {
     return {
-        (int)std::lround((p.x - 15) / 30),
-        (int)std::lround((p.y - 15) / 30)
+        (int)std::lround((p.x - 15.f) / 30.f),
+        (int)std::lround((p.y - 15.f) / 30.f)
     };
 }
 
 static unsigned hashCell(int x, int y) {
-    unsigned h = (unsigned)x * 73856093u ^ (unsigned)y * 19349663u;
+    unsigned h =
+        (unsigned)x * 73856093u ^
+        (unsigned)y * 19349663u;
+
     return h ^ (h >> 13);
 }
 
 static ccColor3B hsv(float h, float s, float v) {
     auto f = [&](float n) {
         float k = std::fmod(n + h / 60.f, 6.f);
-        return (int)(255 * (v - v * s * std::max(0.f, std::min({k, 4.f - k, 1.f}))));
+        return (int)(
+            255.f *
+            (v - v * s * std::max(
+                0.f,
+                std::min({k, 4.f - k, 1.f})
+            ))
+        );
     };
+
     return ccc3(f(5), f(3), f(1));
 }
+
+// ============================================================
+// CLASSIC SETS
+// ============================================================
+
+struct Set {
+    int face;
+    int top;
+    int hang;
+};
+
+static constexpr Set SETS[42] = {
+    {8,0,179}, {9,0,123}, {10,0,179}, {11,0,123},
+    {12,0,179}, {13,0,123}, {14,0,179}, {15,0,123},
+    {16,0,179}, {17,0,123}, {18,0,179}, {19,0,123},
+    {20,0,179}, {21,0,123}, {22,0,179}, {23,0,123},
+    {24,0,179}, {25,0,123}, {26,0,179}, {27,0,123},
+    {28,0,179}, {29,0,123}, {30,0,179}, {31,0,123},
+    {32,0,179}, {33,0,123}, {34,0,179}, {35,0,123},
+    {36,0,179}, {37,0,123}, {38,0,179}, {39,0,123},
+    {40,0,179}, {41,0,123}, {42,0,179}, {43,0,123},
+    {44,0,179}, {45,0,123}, {46,0,179}, {47,0,123},
+    {48,0,179}, {49,0,123}
+};
+
+// ============================================================
+// EDITOR UI MOD
+// ============================================================
 
 class $modify(DecoUI, EditorUI) {
     struct Fields {
         int style = 0;
         bool bg = true;
         bool custom = false;
+
         int hue = 200;
         int sat = 80;
         int val = 90;
+
         CCNode* panel = nullptr;
         CCNode* art = nullptr;
         CCNode* drawing = nullptr;
         CCLabelBMFont* label = nullptr;
     };
 
+    // --------------------------------------------------------
+    // INITIALIZATION
+    // --------------------------------------------------------
+
     bool init(LevelEditorLayer* layer) {
-        if (!EditorUI::init(layer)) return false;
+        if (!EditorUI::init(layer))
+            return false;
 
         auto win = CCDirector::get()->getWinSize();
-        float cx = win.width / 2, cy = win.height / 2;
 
-        auto button = [&](CCMenu* menu, char const* text, CCPoint at, float scale, SEL_MenuHandler fn) {
+        float cx = win.width / 2.f;
+        float cy = win.height / 2.f;
+
+        auto button = [&](
+            CCMenu* menu,
+            char const* text,
+            CCPoint at,
+            float scale,
+            SEL_MenuHandler fn
+        ) {
             auto spr = ButtonSprite::create(text);
+            if (!spr)
+                return;
+
             spr->setScale(scale);
-            auto btn = CCMenuItemSpriteExtra::create(spr, this, fn);
+
+            auto btn = CCMenuItemSpriteExtra::create(
+                spr,
+                this,
+                fn
+            );
+
+            if (!btn)
+                return;
+
             btn->setPosition(at);
             menu->addChild(btn);
         };
@@ -106,20 +197,43 @@ class $modify(DecoUI, EditorUI) {
         open->setPosition({0, 0});
 
         auto box = CCScale9Sprite::create("GJ_button_01.png");
-        box->setContentSize({40, 40});
 
-        auto boxText = CCLabelBMFont::create("deco", "bigFont.fnt");
-        boxText->setScale(.38f);
-        boxText->setPosition({20, 21});
-        box->addChild(boxText);
+        if (box) {
+            box->setContentSize({40, 40});
 
-        auto boxBtn = CCMenuItemSpriteExtra::create(box, this, menu_selector(DecoUI::onToggle));
-        boxBtn->setPosition({95, cy - 10});
-        open->addChild(boxBtn);
+            auto boxText = CCLabelBMFont::create(
+                "deco",
+                "bigFont.fnt"
+            );
+
+            if (boxText) {
+                boxText->setScale(.38f);
+                boxText->setPosition({20, 21});
+                box->addChild(boxText);
+            }
+
+            auto boxBtn = CCMenuItemSpriteExtra::create(
+                box,
+                this,
+                menu_selector(DecoUI::onToggle)
+            );
+
+            if (boxBtn) {
+                boxBtn->setPosition({95, cy - 10});
+                open->addChild(boxBtn);
+            }
+        }
+
         this->addChild(open, 100);
 
         auto panel = CCNode::create();
-        auto back = CCLayerColor::create(ccc4(20, 14, 40, 235), 320, 245);
+
+        auto back = CCLayerColor::create(
+            ccc4(20, 14, 40, 235),
+            320,
+            245
+        );
+
         back->setPosition({cx - 160, cy - 140});
         panel->addChild(back);
 
@@ -127,7 +241,11 @@ class $modify(DecoUI, EditorUI) {
         art->setPosition({cx - 45, cy + 20});
         panel->addChild(art, 1);
 
-        auto label = CCLabelBMFont::create("", "bigFont.fnt");
+        auto label = CCLabelBMFont::create(
+            "",
+            "bigFont.fnt"
+        );
+
         label->setScale(.4f);
         label->setPosition({cx, cy + 88});
         panel->addChild(label, 2);
@@ -135,17 +253,33 @@ class $modify(DecoUI, EditorUI) {
         auto menu = CCMenu::create();
         menu->setPosition({cx, cy});
 
-        button(menu, "<", {-135, 20}, .7f, menu_selector(DecoUI::onPrev));
-        button(menu, ">", {135, 20}, .7f, menu_selector(DecoUI::onNext));
-        button(menu, "+5", {-95, -45}, .55f, menu_selector(DecoUI::onNext5));
-        button(menu, "+10", {-30, -45}, .55f, menu_selector(DecoUI::onNext10));
-        button(menu, "Random", {75, -45}, .55f, menu_selector(DecoUI::onRandom));
-        button(menu, "Deco", {-95, -82}, .7f, menu_selector(DecoUI::onApply));
-        button(menu, "Clear", {0, -82}, .7f, menu_selector(DecoUI::onClear));
-        button(menu, "X", {125, -82}, .7f, menu_selector(DecoUI::onToggle));
+        button(menu, "<", {-135, 20}, .7f,
+            menu_selector(DecoUI::onPrev));
+
+        button(menu, ">", {135, 20}, .7f,
+            menu_selector(DecoUI::onNext));
+
+        button(menu, "+5", {-95, -45}, .55f,
+            menu_selector(DecoUI::onNext5));
+
+        button(menu, "+10", {-30, -45}, .55f,
+            menu_selector(DecoUI::onNext10));
+
+        button(menu, "Random", {75, -45}, .55f,
+            menu_selector(DecoUI::onRandom));
+
+        button(menu, "Deco", {-95, -82}, .7f,
+            menu_selector(DecoUI::onApply));
+
+        button(menu, "Clear", {0, -82}, .7f,
+            menu_selector(DecoUI::onClear));
+
+        button(menu, "X", {125, -82}, .7f,
+            menu_selector(DecoUI::onToggle));
 
         panel->addChild(menu, 3);
         panel->setVisible(false);
+
         this->addChild(panel, 200);
 
         m_fields->panel = panel;
@@ -154,11 +288,21 @@ class $modify(DecoUI, EditorUI) {
 
         shift(0);
         syncLayerVisibility();
+
         return true;
     }
 
+    // --------------------------------------------------------
+    // UI
+    // --------------------------------------------------------
+
     void onToggle(CCObject*) {
-        m_fields->panel->setVisible(!m_fields->panel->isVisible());
+        if (!m_fields->panel)
+            return;
+
+        m_fields->panel->setVisible(
+            !m_fields->panel->isVisible()
+        );
     }
 
     int themeIndex() {
@@ -166,41 +310,105 @@ class $modify(DecoUI, EditorUI) {
     }
 
     ccColor3B tint(ccColor3B c) {
-        int kind = themeIndex() == 41 ? 0 : m_fields->style % 6;
-        if (kind == 4) return ccc3(c.r / 2, c.g / 2, c.b * 3 / 4);
-        if (kind == 5) return ccc3(255 - c.r, 255 - c.g, 255 - c.b);
+        int kind =
+            themeIndex() == 41
+                ? 0
+                : m_fields->style % 6;
+
+        if (kind == 4) {
+            return ccc3(
+                c.r / 2,
+                c.g / 2,
+                c.b * 3 / 4
+            );
+        }
+
+        if (kind == 5) {
+            return ccc3(
+                255 - c.r,
+                255 - c.g,
+                255 - c.b
+            );
+        }
+
         return c;
     }
 
+    // --------------------------------------------------------
+    // PREVIEW
+    // --------------------------------------------------------
+
     void preview() {
+        if (!m_fields->art)
+            return;
+
         m_fields->art->removeAllChildren();
+
         int s = themeIndex();
 
+        auto bg = tint(THEMES[s].bg);
+
         auto back = CCLayerColor::create(
-            ccc4(tint(THEMES[s].bg).r, tint(THEMES[s].bg).g, tint(THEMES[s].bg).b, 255),
-            150, 90
+            ccc4(bg.r, bg.g, bg.b, 255),
+            150,
+            90
         );
+
         back->setPosition({-30, -38});
         m_fields->art->addChild(back);
 
         m_fields->drawing = m_fields->art;
 
         for (int x = 0; x < 3; x++) {
-            CCPoint p = {x * 30 + 15.f, 0};
-            put(p, 30, 30, BODY, ZLayer::T1, 1);
-            if (s != 41) depth(p, true, x == 2);
-            drawStyle(s, p, hashCell(x + 2, 3), true, true, x == 0, x == 2);
+            CCPoint p = {
+                x * 30.f + 15.f,
+                0.f
+            };
+
+            put(
+                p,
+                30,
+                30,
+                BODY,
+                ZLayer::T1,
+                1
+            );
+
+            if (s != 41)
+                depth(p, true, x == 2);
+
+            drawStyle(
+                s,
+                p,
+                hashCell(x + 2, 3),
+                true,
+                true,
+                x == 0,
+                x == 2
+            );
         }
 
         m_fields->drawing = nullptr;
     }
 
+    // --------------------------------------------------------
+    // STYLE NAVIGATION
+    // --------------------------------------------------------
+
     void shift(int d) {
         static char const* KINDS[6] = {
-            "Objects", "Modern", "Detailed", "Glow", "Dusk", "Invert"
+            "Objects",
+            "Modern",
+            "Detailed",
+            "Glow",
+            "Dusk",
+            "Invert"
         };
 
-        int st = (m_fields->style + d % 252 + 252) % 252;
+        int st = (
+            m_fields->style + d % 252 + 252
+        ) % 252;
+
         m_fields->style = st;
 
         auto text = fmt::format(
@@ -210,146 +418,477 @@ class $modify(DecoUI, EditorUI) {
             KINDS[st % 6]
         );
 
-        m_fields->label->setString(text.c_str());
+        if (m_fields->label)
+            m_fields->label->setString(text.c_str());
+
         preview();
     }
 
-    void onPrev(CCObject*) { shift(-1); }
-    void onNext(CCObject*) { shift(1); }
-    void onNext5(CCObject*) { shift(5); }
-    void onNext10(CCObject*) { shift(10); }
-    void onRandom(CCObject*) { shift(1 + std::rand() % 251); }
+    void onPrev(CCObject*) {
+        shift(-1);
+    }
+
+    void onNext(CCObject*) {
+        shift(1);
+    }
+
+    void onNext5(CCObject*) {
+        shift(5);
+    }
+
+    void onNext10(CCObject*) {
+        shift(10);
+    }
+
+    void onRandom(CCObject*) {
+        shift(1 + std::rand() % 251);
+    }
+
+    // --------------------------------------------------------
+    // COLOR CHANNELS
+    // --------------------------------------------------------
 
     void setChannel(int id, ccColor3B color) {
-        auto action = m_editorLayer->m_levelSettings->m_effectManager->getColorAction(id);
+        if (!m_editorLayer ||
+            !m_editorLayer->m_levelSettings ||
+            !m_editorLayer->m_levelSettings->m_effectManager)
+            return;
+
+        auto action =
+            m_editorLayer->m_levelSettings
+                ->m_effectManager
+                ->getColorAction(id);
+
+        if (!action)
+            return;
+
         action->m_color = tint(color);
         action->m_fromColor = tint(color);
     }
 
+    // --------------------------------------------------------
+    // CLEAR GENERATED DECOR
+    // --------------------------------------------------------
+
     void onClear(CCObject*) {
+        if (!m_editorLayer)
+            return;
+
         this->deselectAll();
 
         std::vector<GameObject*> old;
-        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects))
+
+        for (auto o : CCArrayExt<GameObject*>(
+            m_editorLayer->m_objects
+        )) {
             if (o && o->m_editorLayer == DECO_LAYER)
                 old.push_back(o);
+        }
 
         for (auto o : old)
             m_editorLayer->removeObject(o, true);
     }
 
-    void put(CCPoint c, float w, float h, int ch, ZLayer z, int order, float rot = 0) {
+    // --------------------------------------------------------
+    // CREATE DECORATION
+    // --------------------------------------------------------
+
+    void put(
+        CCPoint c,
+        float w,
+        float h,
+        int ch,
+        ZLayer z,
+        int order,
+        float rot = 0.f
+    ) {
         if (m_fields->drawing) {
             auto const& t = THEMES[themeIndex()];
+
             ccColor3B col = tint(
                 ch == LINE ? t.line :
                 ch == LIGHT ? t.light :
                 ch == BODY ? t.body :
-                ch == FAR_CH ? t.back : t.bg
+                ch == FAR_CH ? t.back :
+                t.bg
             );
 
-            auto rect = CCLayerColor::create(ccc4(col.r, col.g, col.b, 255), w, h);
+            auto rect = CCLayerColor::create(
+                ccc4(col.r, col.g, col.b, 255),
+                w,
+                h
+            );
+
+            if (!rect)
+                return;
+
             rect->ignoreAnchorPointForPosition(false);
             rect->setAnchorPoint({.5f, .5f});
             rect->setPosition(c);
             rect->setRotation(rot);
+
             m_fields->drawing->addChild(rect, order);
             return;
         }
 
-        auto obj = m_editorLayer->createObject(SQUARE, c, true);
-        if (!obj) return;
+        if (!m_editorLayer)
+            return;
 
-        obj->updateCustomScaleX(w / 30);
-        obj->updateCustomScaleY(h / 30);
+        auto obj = m_editorLayer->createObject(
+            SQUARE,
+            c,
+            true
+        );
+
+        if (!obj)
+            return;
+
+        obj->updateCustomScaleX(w / 30.f);
+        obj->updateCustomScaleY(h / 30.f);
+
         obj->setRotation(rot);
         obj->m_isNoTouch = true;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = z;
         obj->m_zOrder = order;
 
-        if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
-        if (obj->m_detailColor) obj->m_detailColor->m_colorID = ch;
+        if (obj->m_baseColor)
+            obj->m_baseColor->m_colorID = ch;
+
+        if (obj->m_detailColor)
+            obj->m_detailColor->m_colorID = ch;
     }
 
-    // Декор шипов оставлен без изменений.
+    // --------------------------------------------------------
+    // SPIKE ART
+    // --------------------------------------------------------
+
     template <class Fn>
     static void spikeArt(int theme, Fn R) {
         auto D = [&](float x, float y, float size, int ch) {
             R(x, y, size, size, ch, 45.f);
         };
-        auto line = [&](float x, float y, float w, float h, int ch, float r = 0) {
+
+        auto line = [&](float x, float y, float w, float h,
+                        int ch, float r = 0.f) {
             R(x, y, w, h, ch, r);
         };
 
         {
             auto R = line;
+
             switch (theme) {
-                case 0: D(0,-7,6,LIGHT); D(-5,-10,3,LINE); D(5,-10,3,LINE); break;
-                case 1: D(0,-6,7,LINE); R(0,-6,15,1,LIGHT,-25); D(0,4,2,LIGHT); break;
-                case 2: R(-2,-9,1.5f,9,LINE,30); R(1,-3,1.5f,9,LIGHT,-30); R(-1,3,1.5f,7,LINE,30); break;
-                case 3: for(int i=0;i<3;i++) R(0,-6,1.2f,11,LIGHT,i*60); break;
-                case 4: R(0,-4,1.5f,18,LINE); R(-3,-6,7,1.5f,LINE,35); R(3,-2,6,1.5f,LINE,-35); break;
-                case 5: R(0,-10,16,2,LINE); R(0,-6,11,2,LINE); R(0,-2,7,2,LINE); D(0,4,3,LIGHT); break;
-                case 6: R(0,-6,1.2f,14,LINE); R(-3,-9,6,1.2f,LINE); D(-6,-9,3,LIGHT); D(0,2,3,LIGHT); break;
-                case 7: R(0,-10,18,1,LINE); R(0,-4,11,1,LINE); R(-3,-7,1,6,LINE); R(3,-12,1,4,LINE); R(0,-1,1,6,LINE); break;
-                case 8: R(0,-10,17,2.5f,LIGHT); R(0,-4,11,2.5f,LINE); R(0,2,6,2.5f,LIGHT); break;
-                case 9: for(int x:{-6,0,6}) R(x,-9,7,1.5f,LINE,x==0?-20:20); D(0,-1,3,LIGHT); break;
-                case 10: for(int x:{-6,0,6}) R(x,-10,2.5f,8,LINE,35); D(0,0,4,LIGHT); break;
-                case 11: for(int i=0;i<5;i++) D(4*std::cos(i*1.2566f),-6+4*std::sin(i*1.2566f),3,LINE); D(0,-6,2.5f,LIGHT); break;
-                case 12: D(0,-7,6,LIGHT); for(int i=0;i<4;i++) R(0,-7,1,13,LINE,i*45+22); break;
-                case 13: D(-4,-9,5,LINE); D(3,-6,3.5f,LIGHT); D(0,2,2.5f,LINE); break;
-                case 14: D(0,-7,8,LINE); R(0,-7,12,2,LINE); R(0,-7,2,12,LINE); D(0,-7,3.5f,BODY); break;
-                case 15: D(0,-6,9,LINE); D(0,-6,6,BODY); D(0,-6,2.5f,LIGHT); break;
-                case 16: R(-3,-6,1.5f,14,LINE,-22); R(3,-6,1.5f,14,LIGHT,22); break;
-                case 17: R(0,6,6,2,LIGHT); D(0,8,5,LIGHT); D(-4,-9,2.5f,LINE); D(4,-6,2,LINE); break;
-                case 18: R(-3,-6,1.5f,13,LINE,25); R(2,-6,1.5f,13,LINE,25); D(0,5,3,LIGHT); break;
-                case 19: R(0,-8,2,11,LINE); R(-3,-5,7,1.5f,LINE,40); R(3,-9,7,1.5f,LINE,-40); break;
-                case 20: R(0,-4,1.5f,17,LINE); R(0,-4,9,1.5f,LINE); D(0,5,3,LIGHT); break;
-                case 21: for(int y=-11;y<=1;y+=4) R((y%8)?2:-2,y,1.5f,2.5f,LIGHT); R(5,-10,1.5f,3,LINE); R(-6,-10,1.5f,3,LINE); break;
-                case 22: R(0,-11,20,3,LIGHT); R(0,-6,13,2,LINE); R(0,-2,9,1,LINE); break;
-                case 23: R(0,-5,2.5f,14,LINE); R(0,-2,9,2.5f,LINE); break;
-                case 24: D(-4,-9,6,LIGHT); D(4,-9,6,LIGHT); D(0,-6,8,LIGHT); break;
-                case 25: for(int i=0;i<3;i++) R(0,-7,8,4.6f,LINE,i*60); D(0,-7,3,BODY); break;
-                case 26: for(int x:{-4,4}) R(x,-10,4,4,LIGHT); R(0,-6,4,4,LINE); R(0,2,4,4,LIGHT); break;
-                case 27: R(-2,-5,.8f,18,LINE,30); R(3,-8,.8f,11,LINE,-40); R(0,-12,18,2,LIGHT); break;
-                case 28: R(2,0,2.5f,9,LINE,35); R(0,-4,8,2,LINE,10); R(-2,-9,2.5f,9,LIGHT,35); break;
-                case 29: R(0,-10,13,3,LINE); for(int x:{-5,0,5}) R(x,-6,2.5f,6,LINE); D(0,0,3,LIGHT); break;
-                case 30: R(0,-6,1,17,LIGHT); R(0,-10,17,1,LINE); R(0,-4,10,1,LINE); break;
-                case 31: for(int y:{-9,-2,5}) D(0,y,3.5f,LIGHT); break;
-                case 32: R(-3,-8,9,1.5f,LINE,30); R(2,-3,8,1.5f,LIGHT,30); R(0,2,5,1.5f,LINE,30); break;
-                case 33: D(0,-8,7,LINE); D(0,0,4,LIGHT); R(0,-6,1,16,LINE); break;
-                case 34: D(0,-6,10,LINE); D(0,-6,7,BODY); R(0,-6,1,11,LIGHT); break;
-                case 35: R(-2,-6,2,15,LINE,18); R(4,-9,1.5f,8,LINE,-30); D(0,4,3,LIGHT); break;
-                case 36: R(0,-7,2,12,LINE); R(-3,-6,7,1.5f,LINE,40); R(3,-6,7,1.5f,LINE,-40); D(0,3,3,LIGHT); break;
-                case 37: D(-5,-10,4,LINE); D(5,-10,4,LINE); D(0,-4,5,LIGHT); D(0,4,3,LINE); break;
-                case 38: R(-3,-9,2,8,LINE,40); R(2,-4,2,9,LINE,-25); R(-1,3,1.5f,7,LIGHT,30); break;
-                case 39: R(-5,-9,3,8,LINE); R(0,-6,3,14,LINE); R(5,-9,3,8,LINE); D(0,4,3,LIGHT); break;
-                case 40: D(-4,-8,5,LIGHT); D(4,-8,5,LIGHT); R(0,-3,12,2,LIGHT,30); R(0,3,12,2,LIGHT,-30); D(0,7,3,BODY); break;
-                case 41: D(0,-7,8,LIGHT); D(0,-7,5,BODY); D(0,-7,2,LINE); D(0,3,3,LIGHT); break;
+                case 0:
+                    D(0,-7,6,LIGHT); D(-5,-10,3,LINE);
+                    D(5,-10,3,LINE);
+                    break;
+
+                case 1:
+                    D(0,-6,7,LINE);
+                    R(0,-6,15,1,LIGHT,-25);
+                    D(0,4,2,LIGHT);
+                    break;
+
+                case 2:
+                    R(-2,-9,1.5f,9,LINE,30);
+                    R(1,-3,1.5f,9,LIGHT,-30);
+                    R(-1,3,1.5f,7,LINE,30);
+                    break;
+
+                case 3:
+                    for (int i = 0; i < 3; i++)
+                        R(0,-6,1.2f,11,LIGHT,i*60);
+                    break;
+
+                case 4:
+                    R(0,-4,1.5f,18,LINE);
+                    R(-3,-6,7,1.5f,LINE,35);
+                    R(3,-2,6,1.5f,LINE,-35);
+                    break;
+
+                case 5:
+                    R(0,-10,16,2,LINE);
+                    R(0,-6,11,2,LINE);
+                    R(0,-2,7,2,LINE);
+                    D(0,4,3,LIGHT);
+                    break;
+
+                case 6:
+                    R(0,-6,1.2f,14,LINE);
+                    R(-3,-9,6,1.2f,LINE);
+                    D(-6,-9,3,LIGHT);
+                    D(0,2,3,LIGHT);
+                    break;
+
+                case 7:
+                    R(0,-10,18,1,LINE);
+                    R(0,-4,11,1,LINE);
+                    R(-3,-7,1,6,LINE);
+                    R(3,-12,1,4,LINE);
+                    R(0,-1,1,6,LINE);
+                    break;
+
+                case 8:
+                    R(0,-10,17,2.5f,LIGHT);
+                    R(0,-4,11,2.5f,LINE);
+                    R(0,2,6,2.5f,LIGHT);
+                    break;
+
+                case 9:
+                    for (int x : {-6,0,6})
+                        R(x,-9,7,1.5f,LINE,x==0?-20:20);
+                    D(0,-1,3,LIGHT);
+                    break;
+
+                case 10:
+                    for (int x : {-6,0,6})
+                        R(x,-10,2.5f,8,LINE,35);
+                    D(0,0,4,LIGHT);
+                    break;
+
+                case 11:
+                    for (int i = 0; i < 5; i++)
+                        D(
+                            4*std::cos(i*1.2566f),
+                            -6+4*std::sin(i*1.2566f),
+                            3,
+                            LINE
+                        );
+                    D(0,-6,2.5f,LIGHT);
+                    break;
+
+                case 12:
+                    D(0,-7,6,LIGHT);
+                    for (int i = 0; i < 4; i++)
+                        R(0,-7,1,13,LINE,i*45+22);
+                    break;
+
+                case 13:
+                    D(-4,-9,5,LINE);
+                    D(3,-6,3.5f,LIGHT);
+                    D(0,2,2.5f,LINE);
+                    break;
+
+                case 14:
+                    D(0,-7,8,LINE);
+                    R(0,-7,12,2,LINE);
+                    R(0,-7,2,12,LINE);
+                    D(0,-7,3.5f,BODY);
+                    break;
+
+                case 15:
+                    D(0,-6,9,LINE);
+                    D(0,-6,6,BODY);
+                    D(0,-6,2.5f,LIGHT);
+                    break;
+
+                case 16:
+                    R(-3,-6,1.5f,14,LINE,-22);
+                    R(3,-6,1.5f,14,LIGHT,22);
+                    break;
+
+                case 17:
+                    R(0,6,6,2,LIGHT);
+                    D(0,8,5,LIGHT);
+                    D(-4,-9,2.5f,LINE);
+                    D(4,-6,2,LINE);
+                    break;
+
+                case 18:
+                    R(-3,-6,1.5f,13,LINE,25);
+                    R(2,-6,1.5f,13,LINE,25);
+                    D(0,5,3,LIGHT);
+                    break;
+
+                case 19:
+                    R(0,-8,2,11,LINE);
+                    R(-3,-5,7,1.5f,LINE,40);
+                    R(3,-9,7,1.5f,LINE,-40);
+                    break;
+
+                case 20:
+                    R(0,-4,1.5f,17,LINE);
+                    R(0,-4,9,1.5f,LINE);
+                    D(0,5,3,LIGHT);
+                    break;
+
+                case 21:
+                    for (int y = -11; y <= 1; y += 4)
+                        R((y%8)?2:-2,y,1.5f,2.5f,LIGHT);
+                    R(5,-10,1.5f,3,LINE);
+                    R(-6,-10,1.5f,3,LINE);
+                    break;
+
+                case 22:
+                    R(0,-11,20,3,LIGHT);
+                    R(0,-6,13,2,LINE);
+                    R(0,-2,9,1,LINE);
+                    break;
+
+                case 23:
+                    R(0,-5,2.5f,14,LINE);
+                    R(0,-2,9,2.5f,LINE);
+                    break;
+
+                case 24:
+                    D(-4,-9,6,LIGHT);
+                    D(4,-9,6,LIGHT);
+                    D(0,-6,8,LIGHT);
+                    break;
+
+                case 25:
+                    for (int i = 0; i < 3; i++)
+                        R(0,-7,8,4.6f,LINE,i*60);
+                    D(0,-7,3,BODY);
+                    break;
+
+                case 26:
+                    for (int x : {-4,4})
+                        R(x,-10,4,4,LIGHT);
+                    R(0,-6,4,4,LINE);
+                    R(0,2,4,4,LIGHT);
+                    break;
+
+                case 27:
+                    R(-2,-5,.8f,18,LINE,30);
+                    R(3,-8,.8f,11,LINE,-40);
+                    R(0,-12,18,2,LIGHT);
+                    break;
+
+                case 28:
+                    R(2,0,2.5f,9,LINE,35);
+                    R(0,-4,8,2,LINE,10);
+                    R(-2,-9,2.5f,9,LIGHT,35);
+                    break;
+
+                case 29:
+                    R(0,-10,13,3,LINE);
+                    for (int x : {-5,0,5})
+                        R(x,-6,2.5f,6,LINE);
+                    D(0,0,3,LIGHT);
+                    break;
+
+                case 30:
+                    R(0,-6,1,17,LIGHT);
+                    R(0,-10,17,1,LINE);
+                    R(0,-4,10,1,LINE);
+                    break;
+
+                case 31:
+                    for (int y : {-9,-2,5})
+                        D(0,y,3.5f,LIGHT);
+                    break;
+
+                case 32:
+                    R(-3,-8,9,1.5f,LINE,30);
+                    R(2,-3,8,1.5f,LIGHT,30);
+                    R(0,2,5,1.5f,LINE,30);
+                    break;
+
+                case 33:
+                    D(0,-8,7,LINE);
+                    D(0,0,4,LIGHT);
+                    R(0,-6,1,16,LINE);
+                    break;
+
+                case 34:
+                    D(0,-6,10,LINE);
+                    D(0,-6,7,BODY);
+                    R(0,-6,1,11,LIGHT);
+                    break;
+
+                case 35:
+                    R(-2,-6,2,15,LINE,18);
+                    R(4,-9,1.5f,8,LINE,-30);
+                    D(0,4,3,LIGHT);
+                    break;
+
+                case 36:
+                    R(0,-7,2,12,LINE);
+                    R(-3,-6,7,1.5f,LINE,40);
+                    R(3,-6,7,1.5f,LINE,-40);
+                    D(0,3,3,LIGHT);
+                    break;
+
+                case 37:
+                    D(-5,-10,4,LINE);
+                    D(5,-10,4,LINE);
+                    D(0,-4,5,LIGHT);
+                    D(0,4,3,LINE);
+                    break;
+
+                case 38:
+                    R(-3,-9,2,8,LINE,40);
+                    R(2,-4,2,9,LINE,-25);
+                    R(-1,3,1.5f,7,LIGHT,30);
+                    break;
+
+                case 39:
+                    R(-5,-9,3,8,LINE);
+                    R(0,-6,3,14,LINE);
+                    R(5,-9,3,8,LINE);
+                    D(0,4,3,LIGHT);
+                    break;
+
+                case 40:
+                    D(-4,-8,5,LIGHT);
+                    D(4,-8,5,LIGHT);
+                    R(0,-3,12,2,LIGHT,30);
+                    R(0,3,12,2,LIGHT,-30);
+                    D(0,7,3,BODY);
+                    break;
+
+                case 41:
+                    D(0,-7,8,LIGHT);
+                    D(0,-7,5,BODY);
+                    D(0,-7,2,LINE);
+                    D(0,3,3,LIGHT);
+                    break;
             }
         }
     }
 
-    // Остальная часть исходника: other(), edge(), ornament(), detail(),
-    // drawStyle(), структуры Set и массив SETS — без изменений.
-    // Верхние реальные объекты отключены в drawClassic() и onApply() ниже.
+    // --------------------------------------------------------
+    // OBJECT DECORATION HELPERS
+    // --------------------------------------------------------
 
-    // side: 0 = inside, 1 = above, -1 = below
-    GameObject* item(int id, CCPoint p, float target, int side) {
-        if (m_fields->drawing) return nullptr;
+    GameObject* item(
+        int id,
+        CCPoint p,
+        float target,
+        int side
+    ) {
+        if (m_fields->drawing || !m_editorLayer)
+            return nullptr;
 
-        auto obj = m_editorLayer->createObject(id, p, true);
-        if (!obj) return nullptr;
+        auto obj = m_editorLayer->createObject(
+            id,
+            p,
+            true
+        );
+
+        if (!obj)
+            return nullptr;
 
         auto size = obj->getContentSize();
-        float k = std::min(1.f, target / std::max(1.f, std::max(size.width, size.height)));
+
+        float k = std::min(
+            1.f,
+            target / std::max(
+                1.f,
+                std::max(size.width, size.height)
+            )
+        );
 
         obj->updateCustomScaleX(k);
         obj->updateCustomScaleY(k);
 
-        if (side)
-            this->moveObject(obj, {0, side * (15 + size.height * k / 2)});
+        if (side) {
+            this->moveObject(
+                obj,
+                {0, side * (15.f + size.height * k / 2.f)}
+            );
+        }
 
         if (side < 0 && (id == 179 || id == 123))
             obj->setRotation(180);
@@ -359,73 +898,552 @@ class $modify(DecoUI, EditorUI) {
         obj->m_zLayer = side ? ZLayer::B1 : ZLayer::T1;
         obj->m_zOrder = 5;
 
-        if (obj->m_baseColor) obj->m_baseColor->m_colorID = LINE;
-        if (obj->m_detailColor) obj->m_detailColor->m_colorID = LIGHT;
+        if (obj->m_baseColor)
+            obj->m_baseColor->m_colorID = LINE;
+
+        if (obj->m_detailColor)
+            obj->m_detailColor->m_colorID = LIGHT;
 
         return obj;
     }
 
-    void drawClassic(int s, CCPoint p, unsigned h, bool U, bool D) {
+    void drawClassic(
+        int s,
+        CCPoint p,
+        unsigned h,
+        bool U,
+        bool D
+    ) {
         auto const& set = SETS[s];
 
-        put(p, 30, 30, BODY, ZLayer::T1, 1);
-        item(set.face, p, h % 3 ? 28.f : 20.f, 0);
+        put(
+            p,
+            30,
+            30,
+            BODY,
+            ZLayer::T1,
+            1
+        );
 
-        // Верхний объект set.top отключён.
+        item(
+            set.face,
+            p,
+            h % 3 ? 28.f : 20.f,
+            0
+        );
+
         if (D && h % 3 == 0)
             item(set.hang, p, 30, -1);
+
+        (void)U;
     }
 
-    // Остальные методы исходника остаются без изменений.
+    // --------------------------------------------------------
+    // DECORATION PATTERNS
+    // --------------------------------------------------------
+
+    void edge(
+        CCPoint p,
+        float width,
+        float height,
+        int channel,
+        float rotation = 0.f
+    ) {
+        put(
+            p,
+            width,
+            height,
+            channel,
+            ZLayer::T1,
+            3,
+            rotation
+        );
+    }
+
+    void ornament(
+        CCPoint p,
+        unsigned h,
+        float scale = 1.f
+    ) {
+        auto diamond = [&](float x, float y, float size, int channel) {
+            put(
+                {p.x + x * scale, p.y + y * scale},
+                size * scale,
+                size * scale,
+                channel,
+                ZLayer::T1,
+                4,
+                45.f
+            );
+        };
+
+        if (h % 4 == 0) {
+            diamond(-9, 8, 4, LIGHT);
+            diamond(9, -8, 4, LINE);
+        }
+        else if (h % 4 == 1) {
+            put(
+                {p.x, p.y + 9 * scale},
+                12 * scale,
+                1.5f * scale,
+                LINE,
+                ZLayer::T1,
+                4
+            );
+        }
+        else if (h % 4 == 2) {
+            diamond(0, 0, 5, LIGHT);
+        }
+        else {
+            put(
+                {p.x - 8 * scale, p.y},
+                2 * scale,
+                9 * scale,
+                LIGHT,
+                ZLayer::T1,
+                4
+            );
+
+            put(
+                {p.x + 8 * scale, p.y},
+                2 * scale,
+                9 * scale,
+                LINE,
+                ZLayer::T1,
+                4
+            );
+        }
+    }
+
+    void depth(
+        CCPoint p,
+        bool down,
+        bool right
+    ) {
+        if (down) {
+            put(
+                {p.x, p.y - 16},
+                26,
+                2,
+                FAR_CH,
+                ZLayer::B2,
+                0
+            );
+
+            put(
+                {p.x, p.y - 18},
+                22,
+                1,
+                BG_CH,
+                ZLayer::B2,
+                0
+            );
+        }
+
+        if (right) {
+            put(
+                {p.x + 16, p.y},
+                2,
+                26,
+                FAR_CH,
+                ZLayer::B2,
+                0
+            );
+        }
+    }
+
+    void detail(
+        int s,
+        CCPoint p,
+        unsigned h,
+        bool up,
+        bool down,
+        bool left,
+        bool right,
+        bool glow,
+        int amount
+    ) {
+        float a = std::min(
+            1.f,
+            std::max(.25f, amount / 6.f)
+        );
+
+        auto line = [&](float x, float y,
+                        float w, float height,
+                        int channel,
+                        float rotation = 0.f) {
+            put(
+                {p.x + x, p.y + y},
+                w * a,
+                height * a,
+                channel,
+                ZLayer::T1,
+                5,
+                rotation
+            );
+        };
+
+        switch (s % 42) {
+            case 0:
+                line(-8, 0, 8, 1.5f, LIGHT);
+                line(8, 0, 8, 1.5f, LINE);
+                break;
+
+            case 1:
+                line(0, 0, 15, 1.5f, LIGHT, 45);
+                line(0, 0, 15, 1.5f, LINE, -45);
+                break;
+
+            case 2:
+                line(-7, 5, 5, 2, LIGHT);
+                line(7, -5, 5, 2, LINE);
+                break;
+
+            case 3:
+                line(0, 0, 18, 1.5f, LIGHT);
+                line(0, 0, 1.5f, 18, LINE);
+                break;
+
+            case 4:
+                line(-6, -6, 8, 1.5f, LINE, 45);
+                line(6, 6, 8, 1.5f, LIGHT, 45);
+                break;
+
+            default:
+                if (h % 2 == 0) {
+                    line(-7, 0, 7, 1.5f, LIGHT);
+                    line(7, 0, 7, 1.5f, LINE);
+                }
+                else {
+                    line(0, -7, 1.5f, 7, LIGHT);
+                    line(0, 7, 1.5f, 7, LINE);
+                }
+                break;
+        }
+
+        if (up)
+            line(0, 13, 12, 1.2f, LIGHT);
+
+        if (down)
+            line(0, -13, 12, 1.2f, LINE);
+
+        if (left)
+            line(-13, 0, 1.2f, 12, FAR_CH);
+
+        if (right)
+            line(13, 0, 1.2f, 12, FAR_CH);
+
+        if (glow)
+            line(0, 0, 20, 1, LIGHT);
+    }
+
+    void drawStyle(
+        int s,
+        CCPoint p,
+        unsigned h,
+        bool up,
+        bool down,
+        bool left,
+        bool right
+    ) {
+        auto const& t = THEMES[s];
+
+        auto line = [&](float x, float y,
+                        float w, float height,
+                        int channel,
+                        float rotation = 0.f) {
+            put(
+                {p.x + x, p.y + y},
+                w,
+                height,
+                channel,
+                ZLayer::T1,
+                3,
+                rotation
+            );
+        };
+
+        int variant = m_fields->style % 6;
+
+        switch (s) {
+            case 0:
+                line(0, 0, 20, 2, LINE);
+                line(0, 0, 2, 20, LIGHT);
+                line(-7, 7, 5, 2, LIGHT, 45);
+                line(7, -7, 5, 2, LINE, 45);
+                break;
+
+            case 1:
+                line(0, 0, 24, 1.5f, LIGHT);
+                line(0, 0, 1.5f, 24, LINE);
+                line(-7, -7, 5, 1.5f, LIGHT, 45);
+                line(7, 7, 5, 1.5f, LINE, 45);
+                break;
+
+            case 2:
+                line(0, 9, 20, 2, LIGHT);
+                line(0, -9, 20, 2, LINE);
+                line(-9, 0, 2, 18, LINE);
+                line(9, 0, 2, 18, LIGHT);
+                break;
+
+            case 3:
+                line(0, 0, 25, 1.5f, LIGHT, 45);
+                line(0, 0, 25, 1.5f, LINE, -45);
+                break;
+
+            case 4:
+                line(-7, 0, 8, 2, LINE);
+                line(7, 0, 8, 2, LIGHT);
+                line(0, -7, 2, 8, FAR_CH);
+                line(0, 7, 2, 8, FAR_CH);
+                break;
+
+            case 5:
+                line(0, 0, 24, 2, LIGHT);
+                line(0, 0, 2, 24, LINE);
+                line(0, 0, 12, 1, FAR_CH, 45);
+                break;
+
+            default:
+                line(0, 0, 20, 2, LINE);
+                break;
+        }
+
+        if (variant == 1 || variant == 2) {
+            if (up)
+                line(0, 12, 18, 2, LIGHT);
+
+            if (down)
+                line(0, -12, 18, 2, LINE);
+
+            if (left)
+                line(-12, 0, 2, 18, LIGHT);
+
+            if (right)
+                line(12, 0, 2, 18, LINE);
+        }
+
+        if (variant == 2 || variant == 3)
+            ornament(p, h, .75f);
+
+        if (variant == 3) {
+            line(0, 0, 26, 1, LIGHT);
+            line(0, 0, 1, 26, LIGHT);
+        }
+
+        if (variant == 4) {
+            line(0, 0, 18, 1.5f, t.back);
+            line(0, 0, 1.5f, 18, t.back);
+        }
+
+        if (variant == 5) {
+            line(0, 0, 18, 2, LIGHT, 45);
+            line(0, 0, 18, 2, LINE, -45);
+        }
+
+        if (h % 5 == 0 && variant != 0) {
+            line(-8, 8, 4, 2, LIGHT, 45);
+            line(8, -8, 4, 2, LINE, 45);
+        }
+    }
+
+    // --------------------------------------------------------
+    // OTHER OBJECTS
+    // --------------------------------------------------------
+
+    bool isSpeed(GameObject* obj) {
+        if (!obj)
+            return false;
+
+        switch (obj->m_objectID) {
+            case 200:
+            case 201:
+            case 202:
+            case 203:
+            case 1334:
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    void other(GameObject* obj) {
+        if (!obj || !m_editorLayer)
+            return;
+
+        CCPoint p = obj->getPosition();
+
+        unsigned h = hashCell(
+            (int)std::lround(p.x / 30.f),
+            (int)std::lround(p.y / 30.f)
+        );
+
+        int id = obj->m_objectID;
+
+        if (id == 8 || id == 39 || id == 103 || id == 392) {
+            auto line = [&](float x, float y,
+                            float w, float height,
+                            int channel,
+                            float rotation = 0.f) {
+                put(
+                    {p.x + x, p.y + y},
+                    w,
+                    height,
+                    channel,
+                    ZLayer::T1,
+                    4,
+                    rotation
+                );
+            };
+
+            line(0, 0, 22, 1.5f, LIGHT);
+            line(-7, -5, 8, 1.5f, LINE, 35);
+            line(7, 5, 8, 1.5f, LINE, -35);
+            return;
+        }
+
+        if (obj->m_objectType == GameObjectType::Modifier) {
+            if (isSpeed(obj)) {
+                put(
+                    p,
+                    18,
+                    2,
+                    LIGHT,
+                    ZLayer::T1,
+                    4
+                );
+            }
+            return;
+        }
+
+        if (h % 2 == 0) {
+            put(
+                p,
+                12,
+                1.5f,
+                LIGHT,
+                ZLayer::T1,
+                3
+            );
+        }
+    }
+
+    // --------------------------------------------------------
+    // EDGE / LAYER HELPERS
+    // --------------------------------------------------------
+
+    void syncLayerVisibility() {
+        if (!m_editorLayer || !m_editorLayer->m_objects)
+            return;
+
+        for (auto obj : CCArrayExt<GameObject*>(
+            m_editorLayer->m_objects
+        )) {
+            if (!obj || obj->m_editorLayer != DECO_LAYER)
+                continue;
+
+            obj->setVisible(true);
+        }
+    }
+
+    // --------------------------------------------------------
+    // APPLY DECORATION
+    // --------------------------------------------------------
 
     void onApply(CCObject*) {
+        if (!m_editorLayer)
+            return;
+
         if (m_editorLayer->m_currentLayer == 0) {
-            FLAlertLayer::create("Free Deco", "Switch to a layer other than 0.", "OK")->show();
+            FLAlertLayer::create(
+                "Free Deco",
+                "Switch to a layer other than 0.",
+                "OK"
+            )->show();
+
             return;
         }
 
         std::vector<GameObject*> blocks;
-        std::set<Cell> picked, solid, used;
+
+        std::set<Cell> picked;
+        std::set<Cell> solid;
+        std::set<Cell> used;
 
         auto consider = [&](GameObject* o) {
-            if (!o || o->m_editorLayer == DECO_LAYER ||
-                (o->m_objectType == GameObjectType::Modifier && !isSpeed(o)))
+            if (!o ||
+                o->m_editorLayer == DECO_LAYER ||
+                (
+                    o->m_objectType == GameObjectType::Modifier &&
+                    !isSpeed(o)
+                ))
                 return;
 
-            if (o->m_objectType == GameObjectType::Solid &&
-                (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second))
-                return;
+            if (o->m_objectType == GameObjectType::Solid) {
+                if (
+                    o->m_isNoTouch ||
+                    !picked.insert(
+                        cellOf(o->getPosition())
+                    ).second
+                )
+                    return;
+            }
 
             blocks.push_back(o);
         };
 
-        if (m_selectedObject)
+        if (m_selectedObject) {
             consider(m_selectedObject);
-        else if (m_selectedObjects)
-            for (auto o : CCArrayExt<GameObject*>(m_selectedObjects))
+        }
+        else if (m_selectedObjects) {
+            for (auto o : CCArrayExt<GameObject*>(
+                m_selectedObjects
+            )) {
                 consider(o);
+            }
+        }
 
         if (blocks.empty()) {
-            FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show();
+            FLAlertLayer::create(
+                "Free Deco",
+                "Select some objects first.",
+                "OK"
+            )->show();
+
             return;
         }
 
-        for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
-            if (o->m_editorLayer == DECO_LAYER) continue;
+        for (auto o : CCArrayExt<GameObject*>(
+            m_editorLayer->m_objects
+        )) {
+            if (!o || o->m_editorLayer == DECO_LAYER)
+                continue;
 
             used.insert(cellOf(o->getPosition()));
 
-            if (o->m_objectType == GameObjectType::Solid)
+            if (o->m_objectType == GameObjectType::Solid) {
                 solid.insert(cellOf(o->getPosition()));
+            }
         }
 
         int s = themeIndex();
-        int kind = std::min(m_fields->style % 6, 3);
+
+        int kind = std::min(
+            m_fields->style % 6,
+            3
+        );
+
         bool modern = kind > 0;
 
         if (s == 41) {
             int v = m_fields->style % 6;
-            kind = v == 0 ? 2 : v == 3 ? 3 : 1;
+
+            kind =
+                v == 0 ? 2 :
+                v == 3 ? 3 :
+                1;
         }
 
         auto const& t = THEMES[s];
@@ -436,14 +1454,26 @@ class $modify(DecoUI, EditorUI) {
         setChannel(FAR_CH, t.back);
         setChannel(BG_CH, t.bg);
 
-        Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
+        Cell lo = cellOf(blocks.front()->getPosition());
+        Cell hi = lo;
 
         for (auto block : blocks) {
+            if (!block)
+                continue;
+
             auto p = block->getPosition();
+
             auto [x, y] = cellOf(p);
 
-            lo = {std::min(lo.first, x), std::min(lo.second, y)};
-            hi = {std::max(hi.first, x), std::max(hi.second, y)};
+            lo = {
+                std::min(lo.first, x),
+                std::min(lo.second, y)
+            };
+
+            hi = {
+                std::max(hi.first, x),
+                std::max(hi.second, y)
+            };
 
             if (block->m_objectType != GameObjectType::Solid) {
                 other(block);
@@ -456,46 +1486,107 @@ class $modify(DecoUI, EditorUI) {
                 return !solid.count({x + dx, y + dy});
             };
 
-            if (s != 41)
-                depth(p, open(0,-1), open(1,0));
+            if (s != 41) {
+                depth(
+                    p,
+                    open(0, -1),
+                    open(1, 0)
+                );
+            }
 
             if (modern || s == 41) {
-                put(p, 30, 30, BODY, ZLayer::T1, 1);
+                put(
+                    p,
+                    30,
+                    30,
+                    BODY,
+                    ZLayer::T1,
+                    1
+                );
+
                 drawStyle(
-                    s, p, h,
-                    open(0,1), open(0,-1),
-                    open(-1,0), open(1,0)
+                    s,
+                    p,
+                    h,
+                    open(0, 1),
+                    open(0, -1),
+                    open(-1, 0),
+                    open(1, 0)
                 );
-            } else {
-                drawClassic(s, p, h, open(0,1), open(0,-1));
+            }
+            else {
+                drawClassic(
+                    s,
+                    p,
+                    h,
+                    open(0, 1),
+                    open(0, -1)
+                );
+
                 detail(
-                    s, p, h,
-                    open(0,1), open(0,-1),
-                    open(-1,0), open(1,0),
-                    false, 6
+                    s,
+                    p,
+                    h,
+                    open(0, 1),
+                    open(0, -1),
+                    open(-1, 0),
+                    open(1, 0),
+                    false,
+                    6
                 );
             }
 
-            // Detailed and Glow: real objects over the modern base.
+            // Detailed and Glow real objects.
             if (kind >= 2) {
-                if (h % 3 == 0)
-                    item(SETS[s].face, p, 16, 0);
+                if (h % 3 == 0) {
+                    item(
+                        SETS[s].face,
+                        p,
+                        16,
+                        0
+                    );
+                }
 
-                // Верхний объект SETS[s].top отключён.
-
-                if (open(0,-1) && h % 3 == 1)
-                    item(SETS[s].hang, p, 30, -1);
+                if (open(0, -1) && h % 3 == 1) {
+                    item(
+                        SETS[s].hang,
+                        p,
+                        30,
+                        -1
+                    );
+                }
             }
 
-            // Hanging chains
-            if (modern && (s == 7 || s == 20 || s == 23) &&
-                open(0,-1) && h % 4 == 1) {
+            // Hanging chains.
+            if (
+                modern &&
+                (s == 7 || s == 20 || s == 23) &&
+                open(0, -1) &&
+                h % 4 == 1
+            ) {
                 int len = 2 + h % 3;
 
-                for (int i = 0; i < len; i++)
-                    put({p.x, p.y - 20 - i * 9}, 5, 5, FAR_CH, ZLayer::B2, 1, 45);
+                for (int i = 0; i < len; i++) {
+                    put(
+                        {p.x, p.y - 20 - i * 9.f},
+                        5,
+                        5,
+                        FAR_CH,
+                        ZLayer::B2,
+                        1,
+                        45
+                    );
+                }
 
-                put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
+                put(
+                    {p.x, p.y - 22 - len * 9.f},
+                    7,
+                    7,
+                    LIGHT,
+                    ZLayer::B2,
+                    2,
+                    45
+                );
             }
         }
 
