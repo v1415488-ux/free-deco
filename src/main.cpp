@@ -182,8 +182,6 @@ class $modify(DecoUI, EditorUI) {
         action->m_fromColor = tint(color);
     }
 
-    // Безопасный Clear: удаляет объекты мода через removeObject(o, true),
-    // но сначала снимает их с родителя, чтобы не было краша removeObjectFromSection.
     void onClear(CCObject*) {
         if (!m_editorLayer) return;
         this->deselectAll();
@@ -195,7 +193,6 @@ class $modify(DecoUI, EditorUI) {
             }
         }
 
-        // Удаляем в обратном порядке
         for (auto it = old.rbegin(); it != old.rend(); ++it) {
             auto o = *it;
             if (!o) continue;
@@ -221,7 +218,7 @@ class $modify(DecoUI, EditorUI) {
         if (!obj) return;
         obj->updateCustomScaleX(w / 30); obj->updateCustomScaleY(h / 30);
         obj->setRotation(rot);
-        obj->m_isNoTouch = true; // не трогаем коллизии
+        obj->m_isNoTouch = true;
         obj->m_editorLayer = DECO_LAYER;
         obj->m_zLayer = z; obj->m_zOrder = order;
         if (obj->m_baseColor) obj->m_baseColor->m_colorID = ch;
@@ -566,62 +563,88 @@ class $modify(DecoUI, EditorUI) {
             FLAlertLayer::create("Free Deco", "Switch to a layer other than 0.", "OK")->show();
             return;
         }
+
         std::vector<GameObject*> blocks;
         std::set<Cell> picked, solid;
+
         auto consider = [&](GameObject* o) {
-            if (!o || o->m_editorLayer == DECO_LAYER || (o->m_objectType == GameObjectType::Modifier && !isSpeed(o))) return;
-            if (o->m_objectType == GameObjectType::Solid && (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second)) return;
+            if (!o || o->m_editorLayer == DECO_LAYER ||
+                (o->m_objectType == GameObjectType::Modifier && !isSpeed(o)))
+                return;
+            if (o->m_objectType == GameObjectType::Solid &&
+                (o->m_isNoTouch || !picked.insert(cellOf(o->getPosition())).second))
+                return;
             blocks.push_back(o);
         };
+
         if (m_selectedObject) consider(m_selectedObject);
         else if (m_selectedObjects) for (auto o : CCArrayExt<GameObject*>(m_selectedObjects)) consider(o);
-        if (blocks.empty()) { FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show(); return; }
-        if (blocks.size() > 150) { FLAlertLayer::create("Free Deco", "Select 150 objects or less at a time.", "OK")->show(); return; }
+
+        if (blocks.empty()) {
+            FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show();
+            return;
+        }
 
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (!o || o->m_editorLayer == DECO_LAYER) continue;
-            if (o->m_objectType == GameObjectType::Solid) solid.insert(cellOf(o->getPosition()));
+            if (o->m_objectType == GameObjectType::Solid)
+                solid.insert(cellOf(o->getPosition()));
         }
 
         int s = themeIndex();
         int kind = std::min(m_fields->style % 6, 3);
         bool modern = kind > 0;
         auto const& t = THEMES[s];
-        setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
+
+        setChannel(LINE, t.line);
+        setChannel(LIGHT, t.light);
+        setChannel(BODY, t.body);
         setChannel(FAR_CH, t.back);
 
         for (auto block : blocks) {
             if (!block) continue;
             auto p = block->getPosition();
             auto [x, y] = cellOf(p);
-            if (block->m_objectType != GameObjectType::Solid) { other(block); continue; }
+
+            if (block->m_objectType != GameObjectType::Solid) {
+                other(block);
+                continue;
+            }
 
             unsigned h = hashCell(x, y);
             auto open = [&](int dx, int dy) { return !solid.count({x + dx, y + dy}); };
 
-            depth(p, open(0,-1), open(1,0));
-            if (modern) { put(p, 30, 30, BODY, ZLayer::T1, 1); drawStyle(s, p, h, open(0,1), open(0,-1), open(-1,0), open(1,0)); }
-            else drawClassic(s, p, h, open(0,1), open(0,-1));
+            depth(p, open(0, -1), open(1, 0));
+
+            if (modern) {
+                put(p, 30, 30, BODY, ZLayer::T1, 1);
+                drawStyle(s, p, h, open(0, 1), open(0, -1), open(-1, 0), open(1, 0));
+            } else {
+                drawClassic(s, p, h, open(0, 1), open(0, -1));
+            }
 
             int faceMod = 3, topMod = 2, hangMod = 3;
             if (kind >= 2) {
                 if (h % faceMod == 0) item(SETS[s].face, p, 16, 0);
-                if (open(0,1) && h % topMod == 0) item(SETS[s].top, p, 30, 1);
-                if (open(0,-1) && h % hangMod == 0) item(SETS[s].hang, p, 30, -1);
+                if (open(0, 1) && h % topMod == 0) item(SETS[s].top, p, 30, 1);
+                if (open(0, -1) && h % hangMod == 0) item(SETS[s].hang, p, 30, -1);
             }
             if (kind == 3) {
-                if (open(0,1)) glow(p, 0, 1, 0);
-                if (open(1,0)) glow(p, 1, 0, 90);
-                if (open(0,-1)) glow(p, 0, -1, 180);
-                if (open(-1,0)) glow(p, -1, 0, 270);
+                if (open(0, 1)) glow(p, 0, 1, 0);
+                if (open(1, 0)) glow(p, 1, 0, 90);
+                if (open(0, -1)) glow(p, 0, -1, 180);
+                if (open(-1, 0)) glow(p, -1, 0, 270);
                 if (h % 7 == 0) item(1519, p, 20, 0);
             }
-            if (modern && (s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
+
+            if (modern && (s == 7 || s == 20 || s == 23) && open(0, -1) && h % 4 == 1) {
                 int len = 2 + h % 3;
-                for (int i = 0; i < len; i++) put({p.x, p.y - 20 - i * 9}, 5, 5, FAR_CH, ZLayer::B2, 1, 45);
+                for (int i = 0; i < len; i++)
+                    put({p.x, p.y - 20 - i * 9}, 5, 5, FAR_CH, ZLayer::B2, 1, 45);
                 put({p.x, p.y - 22 - len * 9}, 7, 7, LIGHT, ZLayer::B2, 2, 45);
             }
         }
+
         syncLayerVisibility();
     }
 };
