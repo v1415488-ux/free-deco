@@ -598,14 +598,12 @@ class $modify(DecoUI, EditorUI) {
             R(x, y, size, size, ch);
         };
 
-        // Общая основа и внешний контур.
         R(0, 0, 28, 28, BODY);
         R(0, 13, 26, 1.2f, LINE);
         R(0, -13, 26, 1.2f, LINE);
         R(-13, 0, 1.2f, 26, LINE);
         R(13, 0, 1.2f, 26, LINE);
 
-        // Соединительные линии зависят от соседних блоков.
         if (U) {
             R(0, 10, 20, .7f, LIGHT);
             R(0, 7, 15, .6f, FAR_CH);
@@ -623,7 +621,6 @@ class $modify(DecoUI, EditorUI) {
             R(7, 0, .6f, 15, FAR_CH);
         }
 
-        // Угловые элементы.
         for (int sx : {-1, 1}) {
             for (int sy : {-1, 1}) {
                 R(sx * 9.f, sy * 9.f, 5, .8f, FAR_CH,
@@ -634,7 +631,6 @@ class $modify(DecoUI, EditorUI) {
         }
 
         if (mode == 0) {
-            // OBJECTS: классическая симметричная панель.
             R(0, 0, 19, 19, FAR_CH);
             R(0, 0, 15, 15, BODY);
             R(0, 0, 11, 11, LINE);
@@ -654,7 +650,6 @@ class $modify(DecoUI, EditorUI) {
             }
         }
         else if (mode == 1) {
-            // MODERN: крупные панели, смещённые секции и полосы.
             R(-4, 4, 12, 9, FAR_CH);
             R(-4, 4, 9, 6, LINE);
             R(-4, 4, 5, 2, LIGHT);
@@ -674,7 +669,6 @@ class $modify(DecoUI, EditorUI) {
             G(0, 0, 2, LIGHT);
         }
         else if (mode == 2) {
-            // DETAILED: плотная техническая сетка и концентрические детали.
             for (int x = -8; x <= 8; x += 4)
                 R((float)x, 0, .65f, 17, FAR_CH);
 
@@ -707,7 +701,6 @@ class $modify(DecoUI, EditorUI) {
             G(0, 0, 2.5f, LIGHT);
         }
         else if (mode == 3) {
-            // GLOW: многослойная световая геометрия.
             R(0, 0, 21, 21, FAR_CH);
             R(0, 0, 17, 17, BODY);
             R(0, 0, 13, 13, LINE);
@@ -738,7 +731,6 @@ class $modify(DecoUI, EditorUI) {
             G(0, 0, 3, LIGHT);
         }
         else if (mode == 4) {
-            // DUSK: плавные волновые слои и мягкие горизонтальные формы.
             for (int row = -3; row <= 3; row++) {
                 for (int i = -10; i <= 10; i += 2) {
                     float x = (float)i;
@@ -765,7 +757,6 @@ class $modify(DecoUI, EditorUI) {
             }
         }
         else {
-            // INVERT: вложенные ромбы и контрастная центральная структура.
             R(0, 0, 21, 21, LINE, 45);
             R(0, 0, 17, 17, BODY, 45);
             R(0, 0, 13, 13, LIGHT, 45);
@@ -789,7 +780,6 @@ class $modify(DecoUI, EditorUI) {
             G(0, 0, 2.5f, LIGHT);
         }
 
-        // Малые декоративные узлы. Они остаются внутри рамки.
         if (variant == 0) {
             for (int x : {-6, 6}) {
                 for (int y : {-6, 6})
@@ -817,7 +807,6 @@ class $modify(DecoUI, EditorUI) {
             R(7, -7, 4, .8f, LIGHT, -45);
         }
 
-        // Тонкая внутренняя подсветка.
         R(0, 5, 10, .5f, LIGHT);
         R(0, -5, 10, .5f, LIGHT);
         R(5, 0, .5f, 10, LIGHT);
@@ -1007,8 +996,6 @@ class $modify(DecoUI, EditorUI) {
             if (!o || o->m_editorLayer == DECO_LAYER)
                 continue;
 
-            used.insert(cellOf(o->getPosition()));
-
             if (o->m_objectType == GameObjectType::Solid)
                 solid.insert(cellOf(o->getPosition()));
         }
@@ -1059,47 +1046,7 @@ class $modify(DecoUI, EditorUI) {
             // Каждый из шести режимов использует собственную композицию.
         }
 
-        if (!blocks.empty()) {
-            Cell lo = cellOf(blocks.front()->getPosition());
-            Cell hi = lo;
-
-            for (auto b : blocks) {
-                auto [x, y] = cellOf(b->getPosition());
-
-                lo = {
-                    std::min(lo.first, x),
-                    std::min(lo.second, y)
-                };
-
-                hi = {
-                    std::max(hi.first, x),
-                    std::max(hi.second, y)
-                };
-            }
-
-            for (int x = lo.first - 2; x <= hi.first + 2; x++) {
-                for (int y = std::max(0, lo.second - 2);
-                     y <= hi.second + 2; y++) {
-
-                    if (used.count({x, y}))
-                        continue;
-
-                    CCPoint p = {
-                        x * 30 + 15.f,
-                        y * 30 + 15.f
-                    };
-
-                    unsigned h = hashCell(x, y);
-
-                    put(p, 30, 30, FAR_CH, ZLayer::B3, 0);
-
-                    if (h % 3 == 0) {
-                        put(p, 14, 14, BODY, ZLayer::B3, 1, 45);
-                        put(p, 4, 4, LIGHT, ZLayer::B3, 2, 45);
-                    }
-                }
-            }
-        }
+        // Фоновое заполнение вокруг выбранных блоков отключено.
 
         syncLayerVisibility();
     }
