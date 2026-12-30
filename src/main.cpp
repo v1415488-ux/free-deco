@@ -638,10 +638,6 @@ class $modify(DecoUI, EditorUI) {
             FLAlertLayer::create("Free Deco", "Select some objects first.", "OK")->show();
             return;
         }
-        if (blocks.size() > 150) {
-            FLAlertLayer::create("Free Deco", "Select 150 objects or less at a time.", "OK")->show();
-            return;
-        }
         for (auto o : CCArrayExt<GameObject*>(m_editorLayer->m_objects)) {
             if (o->m_editorLayer == DECO_LAYER) continue;
             used.insert(cellOf(o->getPosition()));
@@ -694,7 +690,7 @@ class $modify(DecoUI, EditorUI) {
             }
         }
 
-        // fill empty cells around the selection, at most 60 per click
+        // fill empty cells around the selection
         if (s != 41 && !blocks.empty()) {
             Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
             for (auto b : blocks) {
@@ -702,11 +698,9 @@ class $modify(DecoUI, EditorUI) {
                 lo = {std::min(lo.first, x), std::min(lo.second, y)};
                 hi = {std::max(hi.first, x), std::max(hi.second, y)};
             }
-            int filled = 0;
-            for (int x = lo.first - 2; x <= hi.first + 2 && filled < 60; x++) {
-                for (int y = std::max(0, lo.second - 2); y <= hi.second + 2 && filled < 60; y++) {
+            for (int x = lo.first - 2; x <= hi.first + 2; x++) {
+                for (int y = std::max(0, lo.second - 2); y <= hi.second + 2; y++) {
                     if (used.count({x, y})) continue;
-                    filled++;
                     CCPoint p = {x * 30 + 15.f, y * 30 + 15.f};
                     unsigned h = hashCell(x, y);
                     put(p, 30, 30, FAR_CH, ZLayer::B3, 0);
