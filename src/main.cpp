@@ -183,7 +183,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     ccColor3B tint(ccColor3B c) {
-        int kind = themeIndex() == 41 ? 0 : m_fields->style % 6;
+        int kind = m_fields->style % 6;
 
         if (kind == 4)
             return ccc3(c.r / 2, c.g / 2, c.b * 3 / 4);
@@ -198,6 +198,7 @@ class $modify(DecoUI, EditorUI) {
         m_fields->art->removeAllChildren();
 
         int s = themeIndex();
+        int mode = m_fields->style % 6;
         auto bg = tint(THEMES[s].bg);
 
         auto back = CCLayerColor::create(
@@ -212,13 +213,16 @@ class $modify(DecoUI, EditorUI) {
         for (int x = 0; x < 3; x++) {
             CCPoint p = {x * 30 + 15.f, 0};
 
-            put(p, 30, 30, BODY, ZLayer::T1, 1);
+            depth(p, true, x == 2);
 
-            if (s != 41)
-                depth(p, true, x == 2);
-
-            drawStyle(s, p, hashCell(x + 2, 3),
-                      true, true, x == 0, x == 2);
+            if (mode == 0) {
+                drawStyle(s, p, hashCell(x + 2, 3),
+                          true, true, x == 0, x == 2, mode);
+            }
+            else {
+                drawStyle(s, p, hashCell(x + 2, 3),
+                          true, true, x == 0, x == 2, mode);
+            }
         }
 
         m_fields->drawing = nullptr;
@@ -572,245 +576,254 @@ class $modify(DecoUI, EditorUI) {
         }
     }
 
-    // Сложный внутренний орнамент в духе Tidal Wave.
-    // Края остаются ровными: никаких шипов, зубцов и выступающих кристаллов.
+    // Шесть самостоятельных геометрических стилей.
+    // Все элементы находятся внутри блока 30x30.
+    // Без шипов, свисающих кристаллов и острых внешних выступов.
     void drawStyle(int s, CCPoint p, unsigned h,
-                   bool U, bool D, bool Lf, bool Rt) {
+                   bool U, bool D, bool Lf, bool Rt, int mode) {
         int order = 2;
+        int variant = h % 4;
 
         auto R = [&](float x, float y, float w,
-                     float hh, int ch, float rot = 0) {
+                     float hh, int ch, float rot = 0.f) {
             put({p.x + x, p.y + y},
                 w, hh, ch, ZLayer::T1, order++, rot);
         };
 
         auto G = [&](float x, float y, float size, int ch) {
-            R(x, y, size, size, ch, 45);
+            R(x, y, size, size, ch, 45.f);
         };
 
-        int themeIdx = themeIndex();
-        int variant = h % 8;
+        auto dot = [&](float x, float y, float size, int ch) {
+            R(x, y, size, size, ch);
+        };
 
-        // Основа и ровная внутренняя рамка.
+        // Общая основа и внешний контур.
         R(0, 0, 28, 28, BODY);
-        R(0, 13, 26, 1.4f, LINE);
-        R(0, -13, 26, 1.4f, LINE);
-        R(-13, 0, 1.4f, 26, LINE);
-        R(13, 0, 1.4f, 26, LINE);
+        R(0, 13, 26, 1.2f, LINE);
+        R(0, -13, 26, 1.2f, LINE);
+        R(-13, 0, 1.2f, 26, LINE);
+        R(13, 0, 1.2f, 26, LINE);
 
-        // Внутренний второй контур.
-        R(0, 0, 23, 1, FAR_CH);
-        R(0, 0, 1, 23, FAR_CH);
-
-        // Тонкие внутренние линии вдоль открытых сторон.
+        // Соединительные линии зависят от соседних блоков.
         if (U) {
-            R(0, 10, 21, .8f, LIGHT);
-            R(0, 7, 16, .6f, FAR_CH);
+            R(0, 10, 20, .7f, LIGHT);
+            R(0, 7, 15, .6f, FAR_CH);
         }
-
         if (D) {
-            R(0, -10, 21, .8f, LIGHT);
-            R(0, -7, 16, .6f, FAR_CH);
+            R(0, -10, 20, .7f, LIGHT);
+            R(0, -7, 15, .6f, FAR_CH);
         }
-
         if (Lf) {
-            R(-10, 0, .8f, 21, LIGHT);
-            R(-7, 0, .6f, 16, FAR_CH);
+            R(-10, 0, .7f, 20, LIGHT);
+            R(-7, 0, .6f, 15, FAR_CH);
         }
-
         if (Rt) {
-            R(10, 0, .8f, 21, LIGHT);
-            R(7, 0, .6f, 16, FAR_CH);
+            R(10, 0, .7f, 20, LIGHT);
+            R(7, 0, .6f, 15, FAR_CH);
         }
 
-        // Угловые соединения — компактные декоративные панели.
+        // Угловые элементы.
         for (int sx : {-1, 1}) {
             for (int sy : {-1, 1}) {
-                float x = sx * 9.f;
-                float y = sy * 9.f;
-
-                R(x, y, 5, .8f, FAR_CH, sx * sy * 45);
-                R(x, y, .8f, 5, FAR_CH, sx * sy * 45);
-                G(x, y, 2.2f, LIGHT);
+                R(sx * 9.f, sy * 9.f, 5, .8f, FAR_CH,
+                  sx == sy ? 45.f : -45.f);
+                R(sx * 9.f, sy * 9.f, .8f, 5, LIGHT);
+                dot(sx * 10.f, sy * 10.f, 1.8f, LIGHT);
             }
         }
 
-        // Центральный многослойный орнамент.
-        if (variant == 0) {
-            // Многокольцевая структура.
+        if (mode == 0) {
+            // OBJECTS: классическая симметричная панель.
+            R(0, 0, 19, 19, FAR_CH);
+            R(0, 0, 15, 15, BODY);
+            R(0, 0, 11, 11, LINE);
+            R(0, 0, 7, 7, FAR_CH);
+            R(0, 0, 3.5f, 3.5f, LIGHT);
+
+            for (int i = -1; i <= 1; i++) {
+                R(i * 7.f, 0, 1.2f, 15, LIGHT);
+                R(0, i * 7.f, 15, 1.2f, LIGHT);
+            }
+
+            for (int x : {-9, 9}) {
+                for (int y : {-9, 9}) {
+                    G((float)x, (float)y, 3.f, LINE);
+                    dot((float)x, (float)y, 1.4f, LIGHT);
+                }
+            }
+        }
+        else if (mode == 1) {
+            // MODERN: крупные панели, смещённые секции и полосы.
+            R(-4, 4, 12, 9, FAR_CH);
+            R(-4, 4, 9, 6, LINE);
+            R(-4, 4, 5, 2, LIGHT);
+
+            R(5, -4, 10, 8, FAR_CH);
+            R(5, -4, 7, 5, BODY);
+            R(5, -4, 4, 1.2f, LIGHT);
+
+            R(0, 10, 12, 1.2f, LIGHT);
+            R(0, -10, 12, 1.2f, LIGHT);
+            R(-10, 0, 1.2f, 12, LINE);
+            R(10, 0, 1.2f, 12, LINE);
+
+            R(-7, -7, 5, 1.5f, LIGHT, 45);
+            R(7, 7, 5, 1.5f, LIGHT, 45);
+            G(0, 0, 4, LINE);
+            G(0, 0, 2, LIGHT);
+        }
+        else if (mode == 2) {
+            // DETAILED: плотная техническая сетка и концентрические детали.
+            for (int x = -8; x <= 8; x += 4)
+                R((float)x, 0, .65f, 17, FAR_CH);
+
+            for (int y = -8; y <= 8; y += 4)
+                R(0, (float)y, 17, .65f, FAR_CH);
+
+            for (int x = -6; x <= 6; x += 6) {
+                for (int y = -6; y <= 6; y += 6) {
+                    G((float)x, (float)y, 2.3f, LINE);
+                    dot((float)x, (float)y, 1.f, LIGHT);
+                }
+            }
+
+            R(0, 0, 15, 1.3f, LINE);
+            R(0, 0, 1.3f, 15, LINE);
+
+            for (int ring = 0; ring < 2; ring++) {
+                float radius = ring == 0 ? 4.f : 8.f;
+                for (int i = 0; i < 16; i++) {
+                    float a = i * 6.2831853f / 16.f;
+                    R(std::cos(a) * radius,
+                      std::sin(a) * radius,
+                      1.8f, 1.f,
+                      ring ? FAR_CH : LIGHT,
+                      -a * 57.29578f);
+                }
+            }
+
+            G(0, 0, 5, FAR_CH);
+            G(0, 0, 2.5f, LIGHT);
+        }
+        else if (mode == 3) {
+            // GLOW: многослойная световая геометрия.
+            R(0, 0, 21, 21, FAR_CH);
+            R(0, 0, 17, 17, BODY);
+            R(0, 0, 13, 13, LINE);
+            R(0, 0, 9, 9, BODY);
+            R(0, 0, 5, 5, LIGHT);
+
             for (int ring = 0; ring < 3; ring++) {
                 float radius = 4.f + ring * 3.f;
 
                 for (int i = 0; i < 12; i++) {
                     float a = i * 6.2831853f / 12.f;
-                    R(std::cos(a) * radius,
-                      std::sin(a) * radius,
-                      1.8f, 1.1f,
-                      ring == 1 ? LIGHT : FAR_CH,
-                      -a * 57.29578f);
+                    dot(std::cos(a) * radius,
+                        std::sin(a) * radius,
+                        ring == 1 ? 2.1f : 1.5f,
+                        ring == 1 ? LIGHT : FAR_CH);
                 }
+            }
+
+            for (int i = 0; i < 4; i++) {
+                float a = i * 1.5707963f;
+                R(std::cos(a) * 10,
+                  std::sin(a) * 10,
+                  5, 1.2f, LIGHT,
+                  a * 57.29578f);
             }
 
             G(0, 0, 7, LINE);
-            G(0, 0, 3.5f, LIGHT);
+            G(0, 0, 3, LIGHT);
         }
-        else if (variant == 1) {
-            // Симметричная панель с четырьмя секциями.
-            R(0, 0, 18, 1.4f, LINE);
-            R(0, 0, 1.4f, 18, LINE);
+        else if (mode == 4) {
+            // DUSK: плавные волновые слои и мягкие горизонтальные формы.
+            for (int row = -3; row <= 3; row++) {
+                for (int i = -10; i <= 10; i += 2) {
+                    float x = (float)i;
+                    float y = row * 3.f +
+                        std::sin(x * .36f + row * .55f) * 1.8f;
 
-            for (int x : {-6, 6}) {
-                for (int y : {-6, 6}) {
-                    G(x, y, 4.5f, FAR_CH);
-                    G(x, y, 2, LIGHT);
-                }
-            }
-
-            R(0, 0, 8, .8f, LIGHT, 45);
-            R(0, 0, 8, .8f, LIGHT, -45);
-        }
-        else if (variant == 2) {
-            // Волновой узор из нескольких параллельных линий.
-            for (int row = -2; row <= 2; row++) {
-                for (int i = -10; i <= 10; i++) {
-                    float x = i;
-                    float y = row * 3.f + std::sin(x * .42f) * 1.5f;
-
-                    R(x, y, 1.6f, .75f,
+                    R(x, y, 2.5f, 1.1f,
                       row % 2 ? FAR_CH : LIGHT);
                 }
             }
 
-            R(0, 0, 17, .7f, LINE);
-        }
-        else if (variant == 3) {
-            // Мелкая геометрическая сетка.
-            for (int x = -8; x <= 8; x += 4) {
-                R((float)x, 0, .65f, 17, FAR_CH);
+            for (int row = -1; row <= 1; row++) {
+                R(0, row * 6.f, 19, .8f,
+                  row == 0 ? LINE : FAR_CH);
             }
 
-            for (int y = -8; y <= 8; y += 4) {
-                R(0, (float)y, 17, .65f, FAR_CH);
-            }
+            R(0, 0, 11, 5, BODY);
+            R(0, 0, 7, 3, LINE);
+            R(0, 0, 3, 2, LIGHT);
 
-            for (int x = -6; x <= 6; x += 6) {
-                for (int y = -6; y <= 6; y += 6) {
-                    G((float)x, (float)y, 2, LIGHT);
-                }
-            }
-
-            G(0, 0, 5, LINE);
-        }
-        else if (variant == 4) {
-            // Многослойная звёздчатая геометрия без острых выступов.
-            for (int i = 0; i < 8; i++) {
-                float a = i * 0.785398f;
-
-                R(std::cos(a) * 6,
-                  std::sin(a) * 6,
-                  7, .8f, LINE,
-                  a * 57.29578f);
-            }
-
-            for (int i = 0; i < 8; i++) {
-                float a = i * 0.785398f + .392699f;
-
-                G(std::cos(a) * 8,
-                  std::sin(a) * 8,
-                  2.2f, LIGHT);
-            }
-
-            G(0, 0, 7, FAR_CH);
-            G(0, 0, 3, LIGHT);
-        }
-        else if (variant == 5) {
-            // Слоистая волна.
-            for (int row = -2; row <= 2; row++) {
-                for (int i = -9; i <= 9; i += 2) {
-                    float x = (float)i;
-                    float y = row * 3.f +
-                        std::sin(x * .35f + row * .7f) * 2.f;
-
-                    R(x, y, 2.4f, .8f,
-                      row == 0 ? LIGHT : FAR_CH);
-                }
-            }
-
-            R(0, -8, 16, .6f, LINE);
-            R(0, 8, 16, .6f, LINE);
-        }
-        else if (variant == 6) {
-            // Вложенные ромбические рамки.
-            R(0, 0, 17, 17, FAR_CH, 45);
-            R(0, 0, 13, 13, BODY, 45);
-            R(0, 0, 9, 9, LINE, 45);
-            R(0, 0, 5, 5, LIGHT, 45);
-
-            for (int i = 0; i < 4; i++) {
-                float a = i * 1.570796f;
-
-                G(std::cos(a) * 8,
-                  std::sin(a) * 8,
-                  2.4f, LIGHT);
+            for (int x : {-9, 9}) {
+                R((float)x, 0, 1.2f, 12, LIGHT);
+                dot((float)x, 0, 2.2f, LINE);
             }
         }
         else {
-            // Мелкие симметричные элементы с фиксированным расположением.
-            for (int i = 0; i < 8; i++) {
-                float a = i * 0.785398f;
-                float radius = 5.f + (i % 2) * 3.f;
+            // INVERT: вложенные ромбы и контрастная центральная структура.
+            R(0, 0, 21, 21, LINE, 45);
+            R(0, 0, 17, 17, BODY, 45);
+            R(0, 0, 13, 13, LIGHT, 45);
+            R(0, 0, 9, 9, FAR_CH, 45);
+            R(0, 0, 5, 5, BODY, 45);
 
-                R(std::cos(a) * radius,
+            R(0, 0, 18, 1.1f, LIGHT);
+            R(0, 0, 1.1f, 18, LIGHT);
+
+            for (int i = 0; i < 8; i++) {
+                float a = i * 0.78539816f;
+                float radius = i % 2 ? 9.f : 6.f;
+
+                G(std::cos(a) * radius,
                   std::sin(a) * radius,
-                  2.4f, 1.1f,
-                  i % 2 ? LIGHT : FAR_CH,
-                  a * 57.29578f);
+                  2.4f,
+                  i % 2 ? LINE : LIGHT);
             }
 
-            R(0, 0, 12, .8f, LINE);
-            R(0, 0, .8f, 12, LINE);
-            G(0, 0, 4, LIGHT);
+            G(0, 0, 6, LINE);
+            G(0, 0, 2.5f, LIGHT);
         }
 
-        // Дополнительные внутренние слои.
-        // Они не выходят за пределы блока.
-        if (themeIdx % 4 == 0) {
-            for (int x : {-8, 8}) {
-                for (int y : {-8, 8}) {
-                    G((float)x, (float)y, 1.8f, LIGHT);
-                }
+        // Малые декоративные узлы. Они остаются внутри рамки.
+        if (variant == 0) {
+            for (int x : {-6, 6}) {
+                for (int y : {-6, 6})
+                    dot((float)x, (float)y, 1.5f, LIGHT);
             }
         }
-        else if (themeIdx % 4 == 1) {
-            R(-7, -7, 7, .7f, FAR_CH, 45);
-            R(7, 7, 7, .7f, FAR_CH, 45);
-            R(-7, 7, 7, .7f, FAR_CH, -45);
-            R(7, -7, 7, .7f, FAR_CH, -45);
+        else if (variant == 1) {
+            R(-8, 0, 3, 1, LIGHT);
+            R(8, 0, 3, 1, LIGHT);
+            R(0, -8, 1, 3, LIGHT);
+            R(0, 8, 1, 3, LIGHT);
         }
-        else if (themeIdx % 4 == 2) {
-            for (int i = -1; i <= 1; i++) {
-                R(i * 6.f, 0, 2.2f, 8, FAR_CH);
-                R(0, i * 6.f, 8, 2.2f, FAR_CH);
+        else if (variant == 2) {
+            for (int i = 0; i < 8; i++) {
+                float a = i * 0.78539816f;
+                dot(std::cos(a) * 10,
+                    std::sin(a) * 10,
+                    1.5f, FAR_CH);
             }
         }
         else {
-            for (int i = 0; i < 8; i++) {
-                float a = i * 0.785398f;
-
-                G(std::cos(a) * 10,
-                  std::sin(a) * 10,
-                  1.8f, LIGHT);
-            }
+            R(-7, -7, 4, .8f, LIGHT, 45);
+            R(7, 7, 4, .8f, LIGHT, 45);
+            R(-7, 7, 4, .8f, LIGHT, -45);
+            R(7, -7, 4, .8f, LIGHT, -45);
         }
 
-        // Дополнительные тонкие полосы для ощущения глубины.
-        R(0, 5, 12, .55f, LIGHT);
-        R(0, -5, 12, .55f, LIGHT);
-        R(5, 0, .55f, 12, LIGHT);
-        R(-5, 0, .55f, 12, LIGHT);
+        // Тонкая внутренняя подсветка.
+        R(0, 5, 10, .5f, LIGHT);
+        R(0, -5, 10, .5f, LIGHT);
+        R(5, 0, .5f, 10, LIGHT);
+        R(-5, 0, .5f, 10, LIGHT);
 
-        // Центральная точка.
-        G(0, 0, 2.4f, LIGHT);
+        G(0, 0, 2.2f, LIGHT);
     }
 
     struct Set {
@@ -1001,13 +1014,7 @@ class $modify(DecoUI, EditorUI) {
         }
 
         int s = themeIndex();
-        int kind = std::min(m_fields->style % 6, 3);
-        bool modern = true;
-
-        if (s == 41) {
-            int v = m_fields->style % 6;
-            kind = v == 0 ? 2 : v == 3 ? 3 : 1;
-        }
+        int mode = m_fields->style % 6;
 
         auto const& t = THEMES[s];
 
@@ -1034,52 +1041,25 @@ class $modify(DecoUI, EditorUI) {
                 return !solid.count({x + dx, y + dy});
             };
 
-            if (s != 41)
-                depth(p, open(0, -1), open(1, 0));
+            bool up = open(0, 1);
+            bool down = open(0, -1);
+            bool left = open(-1, 0);
+            bool right = open(1, 0);
 
-            put(p, 30, 30, BODY, ZLayer::T1, 1);
+            depth(p, down, right);
 
-            drawStyle(
-                s, p, h,
-                open(0, 1),
-                open(0, -1),
-                open(-1, 0),
-                open(1, 0)
-            );
-
-            if (kind >= 2) {
-                if (h % 3 == 0)
-                    item(SETS[s].face, p, 16, 0);
-
-                if (open(0, 1) && h % 2 == 0)
-                    item(SETS[s].top, p, 30, 1);
-
-                if (open(0, -1) && h % 3 == 1)
-                    item(SETS[s].hang, p, 30, -1);
+            if (mode == 0) {
+                drawClassic(s, p, h, up, down);
+            }
+            else {
+                drawStyle(s, p, h, up, down, left, right, mode);
             }
 
-            if (kind == 3) {
-                if (open(0, 1))
-                    glow(p, 0, 1, 0);
-
-                if (open(1, 0))
-                    glow(p, 1, 0, 90);
-
-                if (open(0, -1))
-                    glow(p, 0, -1, 180);
-
-                if (open(-1, 0))
-                    glow(p, -1, 0, 270);
-
-                if (h % 7 == 0)
-                    item(1519, p, 20, 0);
-            }
-
-            // Убраны дополнительные свисающие шипы и кристаллы.
-            // Вместо них используется только внутренний орнамент drawStyle.
+            // Дополнительные свисающие шипы и кристаллы не создаются.
+            // Каждый из шести режимов использует собственную композицию.
         }
 
-        if (s != 41 && !blocks.empty()) {
+        if (!blocks.empty()) {
             Cell lo = cellOf(blocks.front()->getPosition());
             Cell hi = lo;
 
