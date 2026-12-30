@@ -51,7 +51,7 @@ static Theme const THEMES[42] = {
 };
 
 static constexpr int SQUARE = 211, DECO_LAYER = 999;
-static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 1000;
+static constexpr int LINE = 900, LIGHT = 901, BODY = 902, FAR_CH = 903, BG_CH = 904;
 using Cell = std::pair<int,int>;
 static Cell cellOf(CCPoint p) { return { (int)std::lround((p.x - 15) / 30), (int)std::lround((p.y - 15) / 30) }; }
 static unsigned hashCell(int x, int y) {
@@ -737,7 +737,7 @@ class $modify(DecoUI, EditorUI) {
         }
         auto const& t = THEMES[s];
         setChannel(LINE, t.line); setChannel(LIGHT, t.light); setChannel(BODY, t.body);
-        setChannel(FAR_CH, t.back); if (m_fields->bg) setChannel(BG_CH, t.bg);
+        setChannel(FAR_CH, t.back); setChannel(BG_CH, t.bg); 
 
         Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
         for (auto block : blocks) {
@@ -761,13 +761,6 @@ class $modify(DecoUI, EditorUI) {
                 if (open(0,1) && h % 2 == 0) item(SETS[s].top, p, 30, 1);
                 if (open(0,-1) && h % 3 == 1) item(SETS[s].hang, p, 30, -1);
             }
-            if (kind == 3) {
-                if (open(0,1)) glow(p, 0, 1, 0);
-                if (open(1,0)) glow(p, 1, 0, 90);
-                if (open(0,-1)) glow(p, 0, -1, 180);
-                if (open(-1,0)) glow(p, -1, 0, 270);
-                if (h % 7 == 0) item(1519, p, 20, 0);
-            }
 
             // hanging chains
             if (modern && (s == 7 || s == 20 || s == 23) && open(0,-1) && h % 4 == 1) {
@@ -778,24 +771,6 @@ class $modify(DecoUI, EditorUI) {
             }
         }
 
-        // fill empty cells around the selection
-        if (s != 41 && !blocks.empty()) {
-            Cell lo = cellOf(blocks.front()->getPosition()), hi = lo;
-            for (auto b : blocks) {
-                auto [x, y] = cellOf(b->getPosition());
-                lo = {std::min(lo.first, x), std::min(lo.second, y)};
-                hi = {std::max(hi.first, x), std::max(hi.second, y)};
-            }
-            for (int x = lo.first - 2; x <= hi.first + 2; x++) {
-                for (int y = std::max(0, lo.second - 2); y <= hi.second + 2; y++) {
-                    if (used.count({x, y})) continue;
-                    CCPoint p = {x * 30 + 15.f, y * 30 + 15.f};
-                    unsigned h = hashCell(x, y);
-                    put(p, 30, 30, FAR_CH, ZLayer::B3, 0);
-                    if (h % 3 == 0) { put(p, 14, 14, BODY, ZLayer::B3, 1, 45); put(p, 4, 4, LIGHT, ZLayer::B3, 2, 45); }
-                }
-            }
-        }
         syncLayerVisibility();
     }
 };
