@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -15,48 +14,48 @@ struct Theme {
 };
 
 static Theme const THEMES[42] = {
-    {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
-    {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
-    {"Lava", {255,106,0}, {255,224,102}, {42,10,5}, {107,26,8}, {28,5,2}},
-    {"Ice", {200,244,255}, {255,255,255}, {63,127,192}, {90,154,208}, {29,63,110}},
-    {"Jungle", {95,208,74}, {216,255,106}, {31,61,24}, {46,90,40}, {12,32,16}},
-    {"Temple", {224,184,96}, {255,240,176}, {107,74,34}, {122,90,48}, {42,28,10}},
-    {"Circuit", {0,224,138}, {176,255,216}, {6,42,34}, {13,74,58}, {2,21,18}},
-    {"Castle", {192,198,208}, {255,211,106}, {74,79,92}, {88,94,112}, {32,36,46}},
-    {"Candy", {255,122,192}, {184,255,240}, {208,80,143}, {185,104,156}, {106,42,88}},
-    {"Ocean", {63,208,255}, {192,255,240}, {10,58,106}, {18,89,138}, {4,32,60}},
-    {"Industrial", {255,196,0}, {255,255,255}, {58,58,58}, {85,85,85}, {30,30,30}},
-    {"Sakura", {255,176,208}, {255,255,255}, {106,48,80}, {138,74,106}, {46,20,36}},
-    {"Desert", {240,200,120}, {255,244,204}, {168,116,58}, {184,138,80}, {90,58,24}},
-    {"Toxic", {170,255,0}, {240,255,144}, {36,56,0}, {58,90,8}, {16,26,0}},
-    {"Steampunk", {201,138,75}, {255,224,160}, {61,38,20}, {92,60,32}, {28,16,8}},
-    {"Void", {106,76,255}, {224,216,255}, {5,2,12}, {28,16,56}, {0,0,0}},
-    {"Neon", {0,255,255}, {255,0,204}, {10,10,32}, {32,48,106}, {4,4,26}},
-    {"Snow", {255,255,255}, {191,232,255}, {143,180,216}, {122,160,200}, {58,90,128}},
-    {"Blood", {255,32,56}, {255,154,154}, {58,0,8}, {96,10,24}, {22,0,4}},
-    {"Forest", {143,224,112}, {255,240,154}, {58,40,20}, {28,74,36}, {10,36,18}},
-    {"Gothic", {184,168,200}, {255,64,112}, {22,18,30}, {48,40,64}, {10,8,16}},
-    {"Matrix", {0,255,65}, {176,255,176}, {0,24,0}, {0,64,16}, {0,8,0}},
-    {"Sunset", {255,208,96}, {255,240,192}, {176,64,90}, {138,58,112}, {58,24,72}},
-    {"Crypt", {154,176,154}, {208,255,128}, {42,50,44}, {56,68,58}, {16,22,15}},
-    {"Clouds", {255,255,255}, {255,246,192}, {156,200,240}, {192,224,255}, {90,144,208}},
-    {"Honey", {255,194,26}, {255,243,160}, {168,100,0}, {184,122,16}, {74,42,0}},
-    {"Retro", {255,79,216}, {255,230,0}, {42,16,96}, {64,32,138}, {18,8,48}},
-    {"Marble", {244,244,244}, {212,175,55}, {184,188,196}, {138,142,152}, {58,60,68}},
-    {"Thunder", {255,240,0}, {255,255,255}, {26,32,56}, {48,58,96}, {10,14,28}},
-    {"Royal", {255,215,0}, {255,255,255}, {58,10,90}, {88,32,122}, {26,4,48}},
-    {"Cyberpunk", {255,0,170}, {0,255,255}, {28,8,56}, {48,16,96}, {8,4,24}},
-    {"Autumn", {255,140,40}, {255,220,120}, {96,40,8}, {128,64,16}, {42,20,6}},
-    {"Emerald", {40,255,140}, {180,255,220}, {8,64,40}, {16,96,60}, {4,28,18}},
-    {"Obsidian", {220,220,220}, {255,255,255}, {18,18,22}, {40,40,48}, {6,6,10}},
-    {"Coral", {255,120,110}, {255,220,210}, {120,40,40}, {150,60,56}, {50,18,18}},
-    {"Mint", {120,255,200}, {240,255,250}, {30,90,70}, {50,130,100}, {12,40,30}},
-    {"Magma", {255,80,40}, {255,200,120}, {48,12,8}, {90,24,12}, {20,6,4}},
-    {"Cobalt", {80,160,255}, {220,240,255}, {12,32,88}, {24,56,128}, {4,12,40}},
-    {"Midnight", {140,140,255}, {255,255,255}, {8,8,40}, {20,20,80}, {2,2,14}},
-    {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
-    {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
-    {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}}
+    {"Amethyst",{215,180,255},{255,255,255},{75,45,105},{85,60,115},{35,22,48}},
+    {"Cosmic",{143,168,255},{255,233,255},{20,16,58},{59,42,122},{5,3,26}},
+    {"Lava",{255,106,0},{255,224,102},{42,10,5},{107,26,8},{28,5,2}},
+    {"Ice",{200,244,255},{255,255,255},{63,127,192},{90,154,208},{29,63,110}},
+    {"Jungle",{95,208,74},{216,255,106},{31,61,24},{46,90,40},{12,32,16}},
+    {"Temple",{224,184,96},{255,240,176},{107,74,34},{122,90,48},{42,28,10}},
+    {"Circuit",{0,224,138},{176,255,216},{6,42,34},{13,74,58},{2,21,18}},
+    {"Castle",{192,198,208},{255,211,106},{74,79,92},{88,94,112},{32,36,46}},
+    {"Candy",{255,122,192},{184,255,240},{208,80,143},{185,104,156},{106,42,88}},
+    {"Ocean",{63,208,255},{192,255,240},{10,58,106},{18,89,138},{4,32,60}},
+    {"Industrial",{255,196,0},{255,255,255},{58,58,58},{85,85,85},{30,30,30}},
+    {"Sakura",{255,176,208},{255,255,255},{106,48,80},{138,74,106},{46,20,36}},
+    {"Desert",{240,200,120},{255,244,204},{168,116,58},{184,138,80},{90,58,24}},
+    {"Toxic",{170,255,0},{240,255,144},{36,56,0},{58,90,8},{16,26,0}},
+    {"Steampunk",{201,138,75},{255,224,160},{61,38,20},{92,60,32},{28,16,8}},
+    {"Void",{106,76,255},{224,216,255},{5,2,12},{28,16,56},{0,0,0}},
+    {"Neon",{0,255,255},{255,0,204},{10,10,32},{32,48,106},{4,4,26}},
+    {"Snow",{255,255,255},{191,232,255},{143,180,216},{122,160,200},{58,90,128}},
+    {"Blood",{255,32,56},{255,154,154},{58,0,8},{96,10,24},{22,0,4}},
+    {"Forest",{143,224,112},{255,240,154},{58,40,20},{28,74,36},{10,36,18}},
+    {"Gothic",{184,168,200},{255,64,112},{22,18,30},{48,40,64},{10,8,16}},
+    {"Matrix",{0,255,65},{176,255,176},{0,24,0},{0,64,16},{0,8,0}},
+    {"Sunset",{255,208,96},{255,240,192},{176,64,90},{138,58,112},{58,24,72}},
+    {"Crypt",{154,176,154},{208,255,128},{42,50,44},{56,68,58},{16,22,15}},
+    {"Clouds",{255,255,255},{255,246,192},{156,200,240},{192,224,255},{90,144,208}},
+    {"Honey",{255,194,26},{255,243,160},{168,100,0},{184,122,16},{74,42,0}},
+    {"Retro",{255,79,216},{255,230,0},{42,16,96},{64,32,138},{18,8,48}},
+    {"Marble",{244,244,244},{212,175,55},{184,188,196},{138,142,152},{58,60,68}},
+    {"Thunder",{255,240,0},{255,255,255},{26,32,56},{48,58,96},{10,14,28}},
+    {"Royal",{255,215,0},{255,255,255},{58,10,90},{88,32,122},{26,4,48}},
+    {"Cyberpunk",{255,0,170},{0,255,255},{28,8,56},{48,16,96},{8,4,24}},
+    {"Autumn",{255,140,40},{255,220,120},{96,40,8},{128,64,16},{42,20,6}},
+    {"Emerald",{40,255,140},{180,255,220},{8,64,40},{16,96,60},{4,28,18}},
+    {"Obsidian",{220,220,220},{255,255,255},{18,18,22},{40,40,48},{6,6,10}},
+    {"Coral",{255,120,110},{255,220,210},{120,40,40},{150,60,56},{50,18,18}},
+    {"Mint",{120,255,200},{240,255,250},{30,90,70},{50,130,100},{12,40,30}},
+    {"Magma",{255,80,40},{255,200,120},{48,12,8},{90,24,12},{20,6,4}},
+    {"Cobalt",{80,160,255},{220,240,255},{12,32,88},{24,56,128},{4,12,40}},
+    {"Midnight",{140,140,255},{255,255,255},{8,8,40},{20,20,80},{2,2,14}},
+    {"Frost",{200,240,255},{255,255,255},{60,100,140},{90,140,180},{20,50,80}},
+    {"Beach",{255,245,200},{255,255,255},{235,195,120},{190,145,85},{65,175,200}},
+    {"Tidal Wave",{215,250,255},{70,220,255},{8,24,72},{3,8,32},{14,52,140}}
 };
 
 static constexpr int SQUARE = 211;
@@ -107,7 +106,6 @@ class $modify(DecoUI, EditorUI) {
                           float scale, SEL_MenuHandler fn) {
             auto spr = ButtonSprite::create(text);
             spr->setScale(scale);
-
             auto btn = CCMenuItemSpriteExtra::create(spr, this, fn);
             btn->setPosition(at);
             menu->addChild(btn);
@@ -127,7 +125,6 @@ class $modify(DecoUI, EditorUI) {
         auto boxBtn = CCMenuItemSpriteExtra::create(
             box, this, menu_selector(DecoUI::onToggle)
         );
-
         boxBtn->setPosition({95, cy - 10});
         open->addChild(boxBtn);
         this->addChild(open, 100);
@@ -204,7 +201,6 @@ class $modify(DecoUI, EditorUI) {
         auto back = CCLayerColor::create(
             ccc4(bg.r, bg.g, bg.b, 255), 150, 90
         );
-
         back->setPosition({-30, -38});
         m_fields->art->addChild(back);
 
@@ -212,17 +208,9 @@ class $modify(DecoUI, EditorUI) {
 
         for (int x = 0; x < 3; x++) {
             CCPoint p = {x * 30 + 15.f, 0};
-
             depth(p, true, x == 2);
-
-            if (mode == 0) {
-                drawStyle(s, p, hashCell(x + 2, 3),
-                          true, true, x == 0, x == 2, mode);
-            }
-            else {
-                drawStyle(s, p, hashCell(x + 2, 3),
-                          true, true, x == 0, x == 2, mode);
-            }
+            drawStyle(s, p, hashCell(x + 2, 3),
+                      true, true, x == 0, x == 2, mode);
         }
 
         m_fields->drawing = nullptr;
@@ -280,7 +268,6 @@ class $modify(DecoUI, EditorUI) {
 
     void put(CCPoint c, float w, float h, int ch,
              ZLayer z, int order, float rot = 0) {
-
         if (m_fields->drawing) {
             auto const& t = THEMES[themeIndex()];
 
@@ -299,7 +286,6 @@ class $modify(DecoUI, EditorUI) {
             rect->setAnchorPoint({.5f, .5f});
             rect->setPosition(c);
             rect->setRotation(rot);
-
             m_fields->drawing->addChild(rect, order);
             return;
         }
@@ -352,13 +338,10 @@ class $modify(DecoUI, EditorUI) {
 
             float w = size.width * std::abs(o->getScaleX());
             float h = size.height * std::abs(o->getScaleY());
-
             float radius = std::max(w, h) * .5f;
 
-            // Внешнее гладкое кольцо.
             for (int i = 0; i < 16; i++) {
                 float ang = i * 6.2831853f / 16.f;
-
                 CCPoint q = {
                     p.x + std::cos(ang) * (radius + 3),
                     p.y + std::sin(ang) * (radius + 3)
@@ -369,16 +352,12 @@ class $modify(DecoUI, EditorUI) {
                     ZLayer::B1, 3, 45);
             }
 
-            // Внутренние дуги из небольших прямоугольников.
             for (int ring = 0; ring < 2; ring++) {
                 float r = radius - 4.f - ring * 4.f;
-
-                if (r <= 2.f)
-                    continue;
+                if (r <= 2.f) continue;
 
                 for (int i = 0; i < 12; i++) {
                     float ang = i * 6.2831853f / 12.f;
-
                     CCPoint q = {
                         p.x + std::cos(ang) * r,
                         p.y + std::sin(ang) * r
@@ -399,7 +378,6 @@ class $modify(DecoUI, EditorUI) {
 
             float w = size.width * std::abs(o->getScaleX());
             float h = size.height * std::abs(o->getScaleY());
-
             float fx = o->isFlipX() ? -1.f : 1.f;
             float len = std::hypot(w, h);
 
@@ -483,18 +461,15 @@ class $modify(DecoUI, EditorUI) {
                 at(0, 1, 30, 2, LINE);
                 at(0, 4.5f, 30, .8f, LIGHT);
                 break;
-
             case 1:
                 at(0, 2.5f, 30, 5, LINE);
                 at(0, 2.5f, 30, 1.5f, BODY);
                 break;
-
             case 2:
                 for (int k : {-10, 0, 10})
                     at(k, 1.5f, 7, 3, LINE);
                 at(0, 5, 30, .8f, LINE);
                 break;
-
             case 3:
                 for (int k : {-11, 11}) {
                     at(k, 1.5f, 8, 3, LINE);
@@ -502,13 +477,11 @@ class $modify(DecoUI, EditorUI) {
                 }
                 at(0, 1, 14, 1, LINE);
                 break;
-
             case 4:
                 for (int k : {-10, 0, 10})
                     at(k, 3, 4.5f, 4.5f,
                        k ? LINE : LIGHT, 45);
                 break;
-
             default:
                 at(0, .5f, 30, 1, LINE);
                 at(0, 3.5f, 30, 1, LIGHT);
@@ -533,13 +506,11 @@ class $modify(DecoUI, EditorUI) {
                     at(i * 8, 1, size * .45f, size * .45f, LIGHT, 45);
                 }
                 break;
-
             case 1:
                 at(0, 10, 2, 20, LINE);
                 at(0, 13, 12, 1.5f, LINE);
                 at(0, 22, 6, 6, LIGHT, 45);
                 break;
-
             case 2:
                 for (int x : {-10, 10}) {
                     at(x, 5, 8, 10, BODY);
@@ -547,7 +518,6 @@ class $modify(DecoUI, EditorUI) {
                     at(x, 5, 2, 5, LIGHT);
                 }
                 break;
-
             case 4:
                 for (int i : {-1, 1}) {
                     at(i * 7, 7, 4, 16, LINE, i * 20);
@@ -556,16 +526,13 @@ class $modify(DecoUI, EditorUI) {
                 at(0, 6, 9, 9, BODY, 45);
                 at(0, 6, 4, 4, LIGHT, 45);
                 break;
-
             case 5:
                 at(0, 9, 3, 18, LINE);
                 at(5, 18, 12, 3, LINE);
                 at(10, 14, 3, 8, LIGHT);
-
                 for (int x : {-9, 9})
                     at(x, 4, 2.5f, 10, LINE, x > 0 ? -30 : 30);
                 break;
-
             default:
                 at(-9, 5, 2, 10, LINE);
                 at(9, 5, 2, 10, LINE);
@@ -576,9 +543,7 @@ class $modify(DecoUI, EditorUI) {
         }
     }
 
-    // Шесть самостоятельных геометрических стилей.
-    // Все элементы находятся внутри блока 30x30.
-    // Без шипов, свисающих кристаллов и острых внешних выступов.
+    // Шесть отдельных композиций. Общей рамки для всех стилей нет.
     void drawStyle(int s, CCPoint p, unsigned h,
                    bool U, bool D, bool Lf, bool Rt, int mode) {
         int order = 2;
@@ -590,229 +555,311 @@ class $modify(DecoUI, EditorUI) {
                 w, hh, ch, ZLayer::T1, order++, rot);
         };
 
-        auto G = [&](float x, float y, float size, int ch) {
-            R(x, y, size, size, ch, 45.f);
-        };
-
         auto dot = [&](float x, float y, float size, int ch) {
             R(x, y, size, size, ch);
         };
 
-        R(0, 0, 28, 28, BODY);
-        R(0, 13, 26, 1.2f, LINE);
-        R(0, -13, 26, 1.2f, LINE);
-        R(-13, 0, 1.2f, 26, LINE);
-        R(13, 0, 1.2f, 26, LINE);
+        auto diamond = [&](float x, float y, float size, int ch) {
+            R(x, y, size, size, ch, 45.f);
+        };
 
-        if (U) {
-            R(0, 10, 20, .7f, LIGHT);
-            R(0, 7, 15, .6f, FAR_CH);
-        }
-        if (D) {
-            R(0, -10, 20, .7f, LIGHT);
-            R(0, -7, 15, .6f, FAR_CH);
-        }
-        if (Lf) {
-            R(-10, 0, .7f, 20, LIGHT);
-            R(-7, 0, .6f, 15, FAR_CH);
-        }
-        if (Rt) {
-            R(10, 0, .7f, 20, LIGHT);
-            R(7, 0, .6f, 15, FAR_CH);
-        }
+        auto sideMarks = [&](int ch) {
+            if (U) R(0, 13, 18, 1, ch);
+            if (D) R(0, -13, 18, 1, ch);
+            if (Lf) R(-13, 0, 1, 18, ch);
+            if (Rt) R(13, 0, 1, 18, ch);
+        };
 
-        for (int sx : {-1, 1}) {
-            for (int sy : {-1, 1}) {
-                R(sx * 9.f, sy * 9.f, 5, .8f, FAR_CH,
-                  sx == sy ? 45.f : -45.f);
-                R(sx * 9.f, sy * 9.f, .8f, 5, LIGHT);
-                dot(sx * 10.f, sy * 10.f, 1.8f, LIGHT);
-            }
-        }
-
+        // OBJECTS: центральный эмблемный блок с четырьмя отдельными
+        // площадками и вложенным знаком. В игре используется drawClassic.
         if (mode == 0) {
-            R(0, 0, 19, 19, FAR_CH);
-            R(0, 0, 15, 15, BODY);
-            R(0, 0, 11, 11, LINE);
-            R(0, 0, 7, 7, FAR_CH);
-            R(0, 0, 3.5f, 3.5f, LIGHT);
+            R(0, 0, 27, 27, BODY);
+            R(0, 0, 23, 23, FAR_CH);
+            R(0, 0, 19, 19, BODY);
 
-            for (int i = -1; i <= 1; i++) {
-                R(i * 7.f, 0, 1.2f, 15, LIGHT);
-                R(0, i * 7.f, 15, 1.2f, LIGHT);
-            }
+            R(-7, 7, 7, 7, LINE);
+            R(7, 7, 7, 7, LINE);
+            R(-7, -7, 7, 7, LINE);
+            R(7, -7, 7, 7, LINE);
 
-            for (int x : {-9, 9}) {
-                for (int y : {-9, 9}) {
-                    G((float)x, (float)y, 3.f, LINE);
-                    dot((float)x, (float)y, 1.4f, LIGHT);
-                }
+            R(-7, 7, 3, 3, LIGHT);
+            R(7, 7, 3, 3, LIGHT);
+            R(-7, -7, 3, 3, LIGHT);
+            R(7, -7, 3, 3, LIGHT);
+
+            R(0, 0, 13, 13, FAR_CH);
+            R(0, 0, 9, 9, LINE);
+            R(0, 0, 5, 5, LIGHT);
+
+            R(-11, 0, 1.4f, 15, LIGHT);
+            R(11, 0, 1.4f, 15, LIGHT);
+            R(0, -11, 15, 1.4f, LIGHT);
+            R(0, 11, 15, 1.4f, LIGHT);
+
+            for (int i : {-1, 1}) {
+                R(i * 11, i * 11, 3, 3, FAR_CH, 45);
+                R(i * 11, -i * 11, 3, 3, LINE, 45);
             }
+            sideMarks(LIGHT);
         }
+
+        // MODERN: смещённые панели, широкие полосы и асимметричный узел.
         else if (mode == 1) {
-            R(-4, 4, 12, 9, FAR_CH);
-            R(-4, 4, 9, 6, LINE);
-            R(-4, 4, 5, 2, LIGHT);
+            R(-4, 4, 17, 16, FAR_CH);
+            R(-4, 4, 13, 12, BODY);
+            R(-4, 4, 9, 2, LINE);
+            R(-4, 8, 2, 7, LIGHT);
 
-            R(5, -4, 10, 8, FAR_CH);
-            R(5, -4, 7, 5, BODY);
-            R(5, -4, 4, 1.2f, LIGHT);
+            R(6, -5, 13, 11, LINE);
+            R(6, -5, 9, 7, FAR_CH);
+            R(6, -5, 5, 3, BODY);
+            R(9, -5, 1.2f, 7, LIGHT);
 
-            R(0, 10, 12, 1.2f, LIGHT);
-            R(0, -10, 12, 1.2f, LIGHT);
-            R(-10, 0, 1.2f, 12, LINE);
-            R(10, 0, 1.2f, 12, LINE);
+            R(-1, -1, 8, 2, LIGHT, -35);
+            R(1, 2, 8, 2, LINE, -35);
+            R(-10, -10, 7, 2, FAR_CH);
+            R(9, 9, 7, 2, FAR_CH);
 
-            R(-7, -7, 5, 1.5f, LIGHT, 45);
-            R(7, 7, 5, 1.5f, LIGHT, 45);
-            G(0, 0, 4, LINE);
-            G(0, 0, 2, LIGHT);
+            R(-11, 0, 1.5f, 15, LINE);
+            R(11, 0, 1.5f, 15, LINE);
+            R(0, 11, 15, 1.5f, LIGHT);
+            R(0, -11, 15, 1.5f, LIGHT);
+
+            dot(-10, 10, 3, LIGHT);
+            dot(10, -10, 3, LIGHT);
+            diamond(0, 0, 5, LINE);
+            dot(0, 0, 2, LIGHT);
+            sideMarks(FAR_CH);
         }
+
+        // DETAILED: медальон, концентрические кольца, разметка и узлы.
         else if (mode == 2) {
-            for (int x = -8; x <= 8; x += 4)
-                R((float)x, 0, .65f, 17, FAR_CH);
+            R(0, 0, 26, 26, BODY);
+            R(0, 0, 22, 22, FAR_CH);
+            R(0, 0, 19, 19, BODY);
 
-            for (int y = -8; y <= 8; y += 4)
-                R(0, (float)y, 17, .65f, FAR_CH);
+            for (int ring = 0; ring < 3; ring++) {
+                float radius = 4.f + ring * 3.2f;
+                int count = 16;
 
-            for (int x = -6; x <= 6; x += 6) {
-                for (int y = -6; y <= 6; y += 6) {
-                    G((float)x, (float)y, 2.3f, LINE);
-                    dot((float)x, (float)y, 1.f, LIGHT);
-                }
-            }
+                for (int i = 0; i < count; i++) {
+                    float a = i * 6.2831853f / count;
+                    float x = std::cos(a) * radius;
+                    float y = std::sin(a) * radius;
 
-            R(0, 0, 15, 1.3f, LINE);
-            R(0, 0, 1.3f, 15, LINE);
-
-            for (int ring = 0; ring < 2; ring++) {
-                float radius = ring == 0 ? 4.f : 8.f;
-                for (int i = 0; i < 16; i++) {
-                    float a = i * 6.2831853f / 16.f;
-                    R(std::cos(a) * radius,
-                      std::sin(a) * radius,
-                      1.8f, 1.f,
-                      ring ? FAR_CH : LIGHT,
+                    R(x, y,
+                      ring == 1 ? 2.2f : 1.5f,
+                      ring == 1 ? 1.5f : 1.f,
+                      ring == 1 ? LIGHT : LINE,
                       -a * 57.29578f);
                 }
             }
 
-            G(0, 0, 5, FAR_CH);
-            G(0, 0, 2.5f, LIGHT);
+            for (int x = -8; x <= 8; x += 4)
+                R((float)x, 0, .6f, 18, FAR_CH);
+
+            for (int y = -8; y <= 8; y += 4)
+                R(0, (float)y, 18, .6f, FAR_CH);
+
+            R(0, 0, 15, 1.3f, LINE);
+            R(0, 0, 1.3f, 15, LINE);
+            R(0, 0, 10, 10, FAR_CH);
+            R(0, 0, 7, 7, BODY);
+            diamond(0, 0, 5, LINE);
+            diamond(0, 0, 2.5f, LIGHT);
+
+            for (int i = 0; i < 8; i++) {
+                float a = i * 0.78539816f;
+                float x = std::cos(a) * 11.f;
+                float y = std::sin(a) * 11.f;
+                dot(x, y, 2.2f, LIGHT);
+                dot(x * .82f, y * .82f, 1.2f, FAR_CH);
+            }
+
+            for (int x : {-10, 10}) {
+                for (int y : {-10, 10}) {
+                    diamond((float)x, (float)y, 2.5f, LINE);
+                    dot((float)x, (float)y, 1.f, LIGHT);
+                }
+            }
+            sideMarks(LIGHT);
         }
+
+        // GLOW: световой центр и несколько отдельных ореолов.
         else if (mode == 3) {
+            R(0, 0, 25, 25, BODY);
             R(0, 0, 21, 21, FAR_CH);
             R(0, 0, 17, 17, BODY);
-            R(0, 0, 13, 13, LINE);
-            R(0, 0, 9, 9, BODY);
-            R(0, 0, 5, 5, LIGHT);
 
-            for (int ring = 0; ring < 3; ring++) {
-                float radius = 4.f + ring * 3.f;
+            for (int ring = 0; ring < 4; ring++) {
+                float radius = 3.5f + ring * 2.7f;
+                int count = 24;
 
-                for (int i = 0; i < 12; i++) {
-                    float a = i * 6.2831853f / 12.f;
-                    dot(std::cos(a) * radius,
-                        std::sin(a) * radius,
-                        ring == 1 ? 2.1f : 1.5f,
-                        ring == 1 ? LIGHT : FAR_CH);
+                for (int i = 0; i < count; i++) {
+                    float a = i * 6.2831853f / count;
+                    float x = std::cos(a) * radius;
+                    float y = std::sin(a) * radius;
+                    float len = ring == 1 ? 2.8f : 1.8f;
+
+                    R(x, y, len, ring == 1 ? 1.8f : 1.1f,
+                      ring == 0 ? LIGHT :
+                      ring == 1 ? LINE :
+                      ring == 2 ? LIGHT : FAR_CH,
+                      -a * 57.29578f);
                 }
             }
 
-            for (int i = 0; i < 4; i++) {
-                float a = i * 1.5707963f;
-                R(std::cos(a) * 10,
-                  std::sin(a) * 10,
-                  5, 1.2f, LIGHT,
-                  a * 57.29578f);
+            R(0, 0, 12, 12, LINE);
+            R(0, 0, 9, 9, BODY);
+            R(0, 0, 6, 6, LIGHT);
+            R(0, 0, 2.5f, 2.5f, FAR_CH);
+
+            for (int i = 0; i < 8; i++) {
+                float a = i * 0.78539816f;
+                float radius = 11.f;
+                dot(std::cos(a) * radius,
+                    std::sin(a) * radius,
+                    2.3f, LIGHT);
             }
 
-            G(0, 0, 7, LINE);
-            G(0, 0, 3, LIGHT);
+            for (int i : {-1, 1}) {
+                R(i * 12, 0, 3, 1.2f, LINE);
+                R(0, i * 12, 1.2f, 3, LINE);
+            }
+            sideMarks(FAR_CH);
+        }
+
+        // DUSK: плавные горизонтальные волны, слои и спокойный горизонт.
+        else if (mode == 4) {
+            R(0, 0, 28, 28, BODY);
+
+            for (int row = -4; row <= 4; row++) {
+                for (int i = -11; i <= 11; i++) {
+                    float x = (float)i;
+                    float y = row * 2.7f +
+                        std::sin(x * .30f + row * .45f) * 2.0f;
+
+                    R(x, y, 2.2f, 1.25f,
+                      row % 2 ? FAR_CH : LINE);
+                }
+            }
+
+            for (int row = -2; row <= 2; row++) {
+                float y = row * 4.2f;
+                R(0, y, 23, row == 0 ? 1.7f : 1.f,
+                  row == 0 ? LIGHT : FAR_CH);
+            }
+
+            R(-2, 1, 17, 7, FAR_CH);
+            R(-2, 1, 13, 5, BODY);
+            R(-2, 1, 9, 2, LINE);
+            R(-2, 3, 6, 1, LIGHT);
+
+            R(6, -6, 9, 4, LINE);
+            R(6, -6, 6, 2, LIGHT);
+
+            for (int i = -1; i <= 1; i++) {
+                dot(i * 8.f, 10.f + (i % 2) * 2.f, 2.f, LIGHT);
+                dot(i * 8.f, -10.f, 1.5f, FAR_CH);
+            }
+
+            R(-10, 0, 1, 17, LINE);
+            R(10, 0, 1, 17, LINE);
+            sideMarks(LIGHT);
+        }
+
+        // INVERT: четыре зеркальные пластины, пересекающиеся ленты,
+        // центральный разделённый знак и ромбические вставки.
+        else {
+            R(0, 0, 27, 27, LINE);
+
+            R(-6, 6, 12, 12, BODY);
+            R(6, 6, 12, 12, FAR_CH);
+            R(-6, -6, 12, 12, FAR_CH);
+            R(6, -6, 12, 12, BODY);
+
+            R(-6, 6, 8, 8, LIGHT);
+            R(6, 6, 8, 8, BODY);
+            R(-6, -6, 8, 8, BODY);
+            R(6, -6, 8, 8, LIGHT);
+
+            R(0, 0, 24, 2, LINE);
+            R(0, 0, 2, 24, LINE);
+
+            R(0, 0, 13, 13, BODY);
+            R(0, 0, 9, 9, FAR_CH);
+            R(0, 0, 5, 5, LINE);
+            R(0, 0, 2, 2, LIGHT);
+
+            diamond(-9, 9, 3, LINE);
+            diamond(9, 9, 3, BODY);
+            diamond(-9, -9, 3, BODY);
+            diamond(9, -9, 3, LINE);
+
+            R(-9, 0, 6, 1.3f, LIGHT);
+            R(9, 0, 6, 1.3f, LIGHT);
+            R(0, 9, 1.3f, 6, LIGHT);
+            R(0, -9, 1.3f, 6, LIGHT);
+
+            dot(-12, 12, 2, LIGHT);
+            dot(12, 12, 2, FAR_CH);
+            dot(-12, -12, 2, FAR_CH);
+            dot(12, -12, 2, LIGHT);
+            sideMarks(FAR_CH);
+        }
+
+        // Небольшие соединители зависят от открытых соседних сторон.
+        // Они не добавляют общую рамку и не унифицируют геометрию стилей.
+        if (mode == 0) {
+            if (U) R(0, 14, 7, 1.2f, LIGHT);
+            if (D) R(0, -14, 7, 1.2f, LIGHT);
+            if (Lf) R(-14, 0, 1.2f, 7, LIGHT);
+            if (Rt) R(14, 0, 1.2f, 7, LIGHT);
+        }
+        else if (mode == 1) {
+            if (U) R(0, 14, 12, 1.5f, LINE);
+            if (D) R(0, -14, 12, 1.5f, FAR_CH);
+            if (Lf) R(-14, 0, 1.5f, 12, FAR_CH);
+            if (Rt) R(14, 0, 1.5f, 12, LINE);
+        }
+        else if (mode == 2) {
+            if (U) dot(0, 14, 2, LIGHT);
+            if (D) dot(0, -14, 2, LIGHT);
+            if (Lf) dot(-14, 0, 2, LIGHT);
+            if (Rt) dot(14, 0, 2, LIGHT);
+        }
+        else if (mode == 3) {
+            if (U) R(0, 14, 5, 2, LIGHT);
+            if (D) R(0, -14, 5, 2, LIGHT);
+            if (Lf) R(-14, 0, 2, 5, LIGHT);
+            if (Rt) R(14, 0, 2, 5, LIGHT);
         }
         else if (mode == 4) {
-            for (int row = -3; row <= 3; row++) {
-                for (int i = -10; i <= 10; i += 2) {
-                    float x = (float)i;
-                    float y = row * 3.f +
-                        std::sin(x * .36f + row * .55f) * 1.8f;
-
-                    R(x, y, 2.5f, 1.1f,
-                      row % 2 ? FAR_CH : LIGHT);
-                }
-            }
-
-            for (int row = -1; row <= 1; row++) {
-                R(0, row * 6.f, 19, .8f,
-                  row == 0 ? LINE : FAR_CH);
-            }
-
-            R(0, 0, 11, 5, BODY);
-            R(0, 0, 7, 3, LINE);
-            R(0, 0, 3, 2, LIGHT);
-
-            for (int x : {-9, 9}) {
-                R((float)x, 0, 1.2f, 12, LIGHT);
-                dot((float)x, 0, 2.2f, LINE);
-            }
+            if (U) R(0, 14, 12, 1, FAR_CH);
+            if (D) R(0, -14, 12, 1, FAR_CH);
+            if (Lf) R(-14, 0, 1, 12, FAR_CH);
+            if (Rt) R(14, 0, 1, 12, FAR_CH);
         }
         else {
-            R(0, 0, 21, 21, LINE, 45);
-            R(0, 0, 17, 17, BODY, 45);
-            R(0, 0, 13, 13, LIGHT, 45);
-            R(0, 0, 9, 9, FAR_CH, 45);
-            R(0, 0, 5, 5, BODY, 45);
-
-            R(0, 0, 18, 1.1f, LIGHT);
-            R(0, 0, 1.1f, 18, LIGHT);
-
-            for (int i = 0; i < 8; i++) {
-                float a = i * 0.78539816f;
-                float radius = i % 2 ? 9.f : 6.f;
-
-                G(std::cos(a) * radius,
-                  std::sin(a) * radius,
-                  2.4f,
-                  i % 2 ? LINE : LIGHT);
-            }
-
-            G(0, 0, 6, LINE);
-            G(0, 0, 2.5f, LIGHT);
+            if (U) diamond(0, 14, 2, LIGHT);
+            if (D) diamond(0, -14, 2, LIGHT);
+            if (Lf) diamond(-14, 0, 2, LIGHT);
+            if (Rt) diamond(14, 0, 2, LIGHT);
         }
 
-        if (variant == 0) {
-            for (int x : {-6, 6}) {
-                for (int y : {-6, 6})
-                    dot((float)x, (float)y, 1.5f, LIGHT);
-            }
-        }
-        else if (variant == 1) {
-            R(-8, 0, 3, 1, LIGHT);
-            R(8, 0, 3, 1, LIGHT);
-            R(0, -8, 1, 3, LIGHT);
-            R(0, 8, 1, 3, LIGHT);
+        // Незначительная вариация по координате, без смены композиции.
+        if (variant == 1) {
+            dot(-4, 0, 1.3f, LIGHT);
+            dot(4, 0, 1.3f, LIGHT);
         }
         else if (variant == 2) {
-            for (int i = 0; i < 8; i++) {
-                float a = i * 0.78539816f;
-                dot(std::cos(a) * 10,
-                    std::sin(a) * 10,
-                    1.5f, FAR_CH);
-            }
+            dot(0, -4, 1.3f, FAR_CH);
+            dot(0, 4, 1.3f, FAR_CH);
         }
-        else {
-            R(-7, -7, 4, .8f, LIGHT, 45);
-            R(7, 7, 4, .8f, LIGHT, 45);
-            R(-7, 7, 4, .8f, LIGHT, -45);
-            R(7, -7, 4, .8f, LIGHT, -45);
+        else if (variant == 3) {
+            dot(-4, -4, 1.3f, LIGHT);
+            dot(4, 4, 1.3f, LIGHT);
         }
-
-        R(0, 5, 10, .5f, LIGHT);
-        R(0, -5, 10, .5f, LIGHT);
-        R(5, 0, .5f, 10, LIGHT);
-        R(-5, 0, .5f, 10, LIGHT);
-
-        G(0, 0, 2.2f, LIGHT);
     }
 
     struct Set {
@@ -1041,13 +1088,9 @@ class $modify(DecoUI, EditorUI) {
             else {
                 drawStyle(s, p, h, up, down, left, right, mode);
             }
-
-            // Дополнительные свисающие шипы и кристаллы не создаются.
-            // Каждый из шести режимов использует собственную композицию.
         }
 
         // Фоновое заполнение вокруг выбранных блоков отключено.
-
         syncLayerVisibility();
     }
 };
