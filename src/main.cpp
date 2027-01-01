@@ -143,6 +143,7 @@ class $modify(DecoUI, EditorUI) {
         int style = 0;
         bool bg = true;
         bool custom = false;
+        bool smartGlow = false;
 
         int hue = 200;
         int sat = 80;
@@ -277,6 +278,9 @@ class $modify(DecoUI, EditorUI) {
         button(menu, "X", {125, -82}, .7f,
             menu_selector(DecoUI::onToggle));
 
+        button(menu, "Smart Glow", {0, -116}, .55f,
+            menu_selector(DecoUI::onGlowToggle));
+
         panel->addChild(menu, 3);
         panel->setVisible(false);
 
@@ -303,6 +307,19 @@ class $modify(DecoUI, EditorUI) {
         m_fields->panel->setVisible(
             !m_fields->panel->isVisible()
         );
+    }
+
+    void onGlowToggle(CCObject*) {
+        m_fields->smartGlow = !m_fields->smartGlow;
+        preview();
+
+        FLAlertLayer::create(
+            "Smart Glow",
+            m_fields->smartGlow
+                ? "Smart Glow enabled for the next decoration pass."
+                : "Smart Glow disabled.",
+            "OK"
+        )->show();
     }
 
     int themeIndex() {
@@ -364,6 +381,17 @@ class $modify(DecoUI, EditorUI) {
                 x * 30.f + 15.f,
                 0.f
             };
+
+            if (m_fields->smartGlow) {
+                smartGlow(
+                    p,
+                    true,
+                    true,
+                    x == 0,
+                    x == 2,
+                    hashCell(x + 2, 3)
+                );
+            }
 
             put(
                 p,
@@ -537,7 +565,7 @@ class $modify(DecoUI, EditorUI) {
         auto obj = m_editorLayer->createObject(
             SQUARE,
             c,
-            false
+            true
         );
 
         if (!obj)
@@ -864,7 +892,7 @@ class $modify(DecoUI, EditorUI) {
         auto obj = m_editorLayer->createObject(
             id,
             p,
-            false
+            true
         );
 
         if (!obj)
@@ -1049,6 +1077,74 @@ class $modify(DecoUI, EditorUI) {
                 ZLayer::B2,
                 0
             );
+        }
+    }
+
+    // --------------------------------------------------------
+    // SMART GLOW
+    // --------------------------------------------------------
+
+    void smartGlow(
+        CCPoint p,
+        bool up,
+        bool down,
+        bool left,
+        bool right,
+        unsigned h
+    ) {
+        auto band = [&](
+            CCPoint at,
+            float width,
+            float height,
+            int channel,
+            int order
+        ) {
+            put(
+                at,
+                width,
+                height,
+                channel,
+                ZLayer::B2,
+                order
+            );
+        };
+
+        // Outer colored rim is drawn only on exposed sides.
+        if (up)
+            band({p.x, p.y + 16.6f}, 30.f, 3.2f, FAR_CH, -2);
+        if (down)
+            band({p.x, p.y - 16.6f}, 30.f, 3.2f, FAR_CH, -2);
+        if (left)
+            band({p.x - 16.6f, p.y}, 3.2f, 30.f, FAR_CH, -2);
+        if (right)
+            band({p.x + 16.6f, p.y}, 3.2f, 30.f, FAR_CH, -2);
+
+        // A short highlight gives the halo a brighter, layered edge.
+        switch (h % 4) {
+            case 0:
+                if (up)
+                    band({p.x, p.y + 18.5f}, 18.f, 1.f, LIGHT, -1);
+                else if (down)
+                    band({p.x, p.y - 18.5f}, 18.f, 1.f, LIGHT, -1);
+                break;
+            case 1:
+                if (right)
+                    band({p.x + 18.5f, p.y}, 1.f, 18.f, LIGHT, -1);
+                else if (left)
+                    band({p.x - 18.5f, p.y}, 1.f, 18.f, LIGHT, -1);
+                break;
+            case 2:
+                if (down)
+                    band({p.x, p.y - 18.5f}, 18.f, 1.f, LIGHT, -1);
+                else if (up)
+                    band({p.x, p.y + 18.5f}, 18.f, 1.f, LIGHT, -1);
+                break;
+            default:
+                if (left)
+                    band({p.x - 18.5f, p.y}, 1.f, 18.f, LIGHT, -1);
+                else if (right)
+                    band({p.x + 18.5f, p.y}, 1.f, 18.f, LIGHT, -1);
+                break;
         }
     }
 
@@ -1485,6 +1581,17 @@ class $modify(DecoUI, EditorUI) {
             auto open = [&](int dx, int dy) {
                 return !solid.count({x + dx, y + dy});
             };
+
+            if (m_fields->smartGlow) {
+                smartGlow(
+                    p,
+                    open(0, 1),
+                    open(0, -1),
+                    open(-1, 0),
+                    open(1, 0),
+                    h
+                );
+            }
 
             if (s != 41) {
                 depth(
