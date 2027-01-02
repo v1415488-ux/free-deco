@@ -63,8 +63,7 @@ static Theme const THEMES[43] = {
     {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
     {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}},
-    // SLAUGHTERHOUSE: near-black crimson palette with sharp blood-red accents.
-    {"SLAUGHTERHOUSE", {255,18,34}, {255,92,92}, {18,0,3}, {66,0,8}, {5,0,1}}
+    {"SLAUGHTERHOUSE", {255,18,35}, {255,92,92}, {28,0,5}, {72,0,10}, {8,0,2}}
 };
 
 // ============================================================
@@ -122,7 +121,7 @@ struct Set {
     int hang;
 };
 
-static constexpr Set SETS[43] = {
+static constexpr Set SETS[42] = {
     {8,0,179}, {9,0,123}, {10,0,179}, {11,0,123},
     {12,0,179}, {13,0,123}, {14,0,179}, {15,0,123},
     {16,0,179}, {17,0,123}, {18,0,179}, {19,0,123},
@@ -133,7 +132,7 @@ static constexpr Set SETS[43] = {
     {36,0,179}, {37,0,123}, {38,0,179}, {39,0,123},
     {40,0,179}, {41,0,123}, {42,0,179}, {43,0,123},
     {44,0,179}, {45,0,123}, {46,0,179}, {47,0,123},
-    {48,0,179}, {49,0,123}, {49,0,123}
+    {48,0,179}, {49,0,123}
 };
 
 // ============================================================
@@ -471,7 +470,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void onRandom(CCObject*) {
-        shift(1 + std::rand() % 257);
+        shift(1 + std::rand() % 251);
     }
 
     // --------------------------------------------------------
@@ -873,17 +872,6 @@ class $modify(DecoUI, EditorUI) {
                     D(0,-7,5,BODY);
                     D(0,-7,2,LINE);
                     D(0,3,3,LIGHT);
-                    break;
-
-                case 42:
-                    // SLAUGHTERHOUSE: jagged crimson blades and a dark central core.
-                    R(0,-8,2.2f,17,LINE);
-                    R(-5,-6,2,13,LINE,24);
-                    R(5,-6,2,13,LINE,-24);
-                    R(0,-1,17,1.8f,LIGHT);
-                    D(0,-8,4,BODY);
-                    D(-8,-11,2.5f,LINE);
-                    D(8,-11,2.5f,LINE);
                     break;
             }
         }
@@ -1315,16 +1303,19 @@ class $modify(DecoUI, EditorUI) {
                 break;
 
             case 42:
-                // SLAUGHTERHOUSE block language: heavy crimson frame,
-                // broken inner cuts, and asymmetric blade-like accents.
-                line(0, 13, 30, 2.4f, LINE);
-                line(-14, 0, 2.4f, 27, LINE);
-                line(14, -2, 2.4f, 23, LINE);
-                line(-5, 5, 12, 1.8f, LIGHT, -35);
-                line(5, -5, 12, 1.8f, LINE, -35);
-                line(0, -12, 18, 1.5f, FAR_CH);
-                line(-9, -9, 5, 2, LIGHT, 45);
-                line(9, 8, 5, 2, LINE, 45);
+                // SLAUGHTERHOUSE: broken crimson frame and blade-like cuts.
+                line(0, 14, 29, 2.8f, LINE);
+                line(-14, 1, 2.8f, 26, LINE);
+                line(14, -2, 2.8f, 22, LINE);
+                line(-7, -14, 14, 2.8f, LINE);
+                line(-7, 5, 13, 2.2f, LIGHT, -38);
+                line(7, -5, 13, 2.2f, LINE, -38);
+                line(0, 0, 19, 1.6f, FAR_CH, 45);
+                line(0, 0, 19, 1.6f, LINE, -45);
+                line(-10, 10, 5, 2.4f, LIGHT, 45);
+                line(10, -10, 5, 2.4f, LIGHT, 45);
+                line(-10, -10, 4, 2.2f, LINE, -45);
+                line(10, 10, 4, 2.2f, LINE, -45);
                 break;
 
             default:
@@ -1365,12 +1356,28 @@ class $modify(DecoUI, EditorUI) {
         }
 
         if (s == 42) {
-            if (up)
-                line(0, 15, 22, 1.4f, LIGHT);
-            if (down)
-                line(0, -15, 22, 1.4f, LINE);
-            if (h % 3 == 0)
-                line(0, 0, 16, 1.2f, LIGHT, 45);
+            // High-contrast rim and irregular inner cuts, visible at editor zoom.
+            if (up) {
+                line(0, 15, 27, 2.2f, LIGHT);
+                line(-11, 17, 5, 1.2f, LINE, 25);
+            }
+            if (down) {
+                line(0, -15, 27, 2.2f, LINE);
+                line(10, -17, 5, 1.2f, LIGHT, -25);
+            }
+            if (left)
+                line(-15, 0, 2.2f, 25, LINE);
+            if (right)
+                line(15, 0, 2.2f, 25, LIGHT);
+
+            if (h % 2 == 0) {
+                line(-4, 2, 13, 2, LIGHT, 42);
+                line(5, -6, 10, 1.8f, LINE, 42);
+            }
+            else {
+                line(3, 3, 14, 2, LINE, -42);
+                line(-5, -6, 9, 1.8f, LIGHT, -42);
+            }
         }
 
         if (h % 5 == 0 && variant != 0) {
@@ -1566,7 +1573,7 @@ class $modify(DecoUI, EditorUI) {
             3
         );
 
-        bool modern = kind > 0 || s == 42;
+        bool modern = kind > 0;
 
         if (s == 41) {
             int v = m_fields->style % 6;
@@ -1636,7 +1643,7 @@ class $modify(DecoUI, EditorUI) {
                 );
             }
 
-            if (modern || s == 41) {
+            if (modern || s == 41 || s == 42) {
                 put(
                     p,
                     30,
