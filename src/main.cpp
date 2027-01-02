@@ -63,7 +63,7 @@ static Theme const THEMES[43] = {
     {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
     {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}},
-    {"SLAUGHTERHOUSE", {255,18,35}, {255,92,92}, {28,0,5}, {72,0,10}, {8,0,2}}
+    {"SLAUGHTERHOUSE", {255,18,28}, {255,92,72}, {26,2,5}, {72,4,10}, {8,0,2}}
 };
 
 // ============================================================
@@ -121,7 +121,7 @@ struct Set {
     int hang;
 };
 
-static constexpr Set SETS[42] = {
+static constexpr Set SETS[43] = {
     {8,0,179}, {9,0,123}, {10,0,179}, {11,0,123},
     {12,0,179}, {13,0,123}, {14,0,179}, {15,0,123},
     {16,0,179}, {17,0,123}, {18,0,179}, {19,0,123},
@@ -132,7 +132,7 @@ static constexpr Set SETS[42] = {
     {36,0,179}, {37,0,123}, {38,0,179}, {39,0,123},
     {40,0,179}, {41,0,123}, {42,0,179}, {43,0,123},
     {44,0,179}, {45,0,123}, {46,0,179}, {47,0,123},
-    {48,0,179}, {49,0,123}
+    {48,0,179}, {49,0,123}, {50,0,179}
 };
 
 // ============================================================
@@ -470,7 +470,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void onRandom(CCObject*) {
-        shift(1 + std::rand() % 251);
+        shift(1 + std::rand() % 257);
     }
 
     // --------------------------------------------------------
@@ -873,6 +873,17 @@ class $modify(DecoUI, EditorUI) {
                     D(0,-7,2,LINE);
                     D(0,3,3,LIGHT);
                     break;
+
+                case 42:
+                    // SLAUGHTERHOUSE: layered serrated blade crest.
+                    R(0,-7,18,2.4f,LINE);
+                    R(-6,-5,2,10,LIGHT,-28);
+                    R(0,-5,2,13,LINE);
+                    R(6,-5,2,10,LIGHT,28);
+                    R(0,1,13,1.4f,LIGHT);
+                    D(-7,-11,3,LINE); D(7,-11,3,LINE);
+                    D(0,7,4,LIGHT);
+                    break;
             }
         }
     }
@@ -1180,7 +1191,7 @@ class $modify(DecoUI, EditorUI) {
             );
         };
 
-        switch (s % 42) {
+        switch (s % 43) {
             case 0:
                 line(-8, 0, 8, 1.5f, LIGHT);
                 line(8, 0, 8, 1.5f, LINE);
@@ -1204,6 +1215,14 @@ class $modify(DecoUI, EditorUI) {
             case 4:
                 line(-6, -6, 8, 1.5f, LINE, 45);
                 line(6, 6, 8, 1.5f, LIGHT, 45);
+                break;
+
+            case 42:
+                // Additional micro-detail for the new theme only.
+                line(-9, 8, 7, 1.4f, LIGHT, -32);
+                line(9, -8, 7, 1.4f, LINE, -32);
+                line(-8, -8, 4, 1.2f, LINE, 45);
+                line(8, 8, 4, 1.2f, LIGHT, 45);
                 break;
 
             default:
@@ -1302,21 +1321,96 @@ class $modify(DecoUI, EditorUI) {
                 line(0, 0, 12, 1, FAR_CH, 45);
                 break;
 
-            case 42:
-                // SLAUGHTERHOUSE: broken crimson frame and blade-like cuts.
-                line(0, 14, 29, 2.8f, LINE);
-                line(-14, 1, 2.8f, 26, LINE);
-                line(14, -2, 2.8f, 22, LINE);
-                line(-7, -14, 14, 2.8f, LINE);
-                line(-7, 5, 13, 2.2f, LIGHT, -38);
-                line(7, -5, 13, 2.2f, LINE, -38);
-                line(0, 0, 19, 1.6f, FAR_CH, 45);
-                line(0, 0, 19, 1.6f, LINE, -45);
-                line(-10, 10, 5, 2.4f, LIGHT, 45);
-                line(10, -10, 5, 2.4f, LIGHT, 45);
-                line(-10, -10, 4, 2.2f, LINE, -45);
-                line(10, 10, 4, 2.2f, LINE, -45);
+            case 42: {
+                // SLAUGHTERHOUSE signature: layered industrial frame,
+                // inset plates, segmented warning bars and blade geometry.
+                // All geometry is exclusive to this new theme.
+                line(0, 13, 27, 2.8f, LINE);
+                line(0, -13, 27, 2.8f, LINE);
+                line(-13, 0, 2.8f, 27, LINE);
+                line(13, 0, 2.8f, 27, LINE);
+
+                line(0, 9, 21, 1.2f, LIGHT);
+                line(0, -9, 21, 1.2f, LIGHT);
+                line(-9, 0, 1.2f, 18, LIGHT);
+                line(9, 0, 1.2f, 18, LIGHT);
+
+                // Broken corner braces and rivet plates.
+                for (int sign : {-1, 1}) {
+                    line(sign * 8, sign * 11, 7, 1.8f, LIGHT, sign * 35.f);
+                    line(sign * 11, sign * 8, 1.8f, 7, LINE, sign * 35.f);
+                    line(sign * 10, sign * 10, 3.2f, 3.2f, LIGHT, 45);
+                    line(sign * 6, -sign * 6, 2.2f, 2.2f, LINE, 45);
+                }
+
+                // Central layered hazard plate.
+                line(0, 0, 17, 17, BODY, 45);
+                line(0, 0, 12, 12, LINE, 45);
+                line(0, 0, 7, 7, LIGHT, 45);
+                line(0, 0, 2.4f, 2.4f, BODY, 45);
+
+                // Parallel slash cuts with alternating highlights.
+                line(-5, 1, 15, 1.8f, LIGHT, 38);
+                line(5, -1, 15, 1.8f, LINE, 38);
+                line(-4, -5, 10, 1.1f, FAR_CH, 38);
+                line(4, 5, 10, 1.1f, LIGHT, 38);
+
+                // Fine segmented warning marks on the frame.
+                for (int i = -1; i <= 1; ++i) {
+                    line(i * 6.f, 15.8f, 3.2f, 1.2f, LIGHT);
+                    line(i * 6.f, -15.8f, 3.2f, 1.2f, LINE);
+                    line(-15.8f, i * 6.f, 1.2f, 3.2f, LINE);
+                    line(15.8f, i * 6.f, 1.2f, 3.2f, LIGHT);
+                }
+
+                // Exposed edges receive additional blade-like fins.
+                if (up) {
+                    line(-7, 18, 8, 1.8f, LIGHT, -24);
+                    line(7, 18, 8, 1.8f, LINE, 24);
+                }
+                if (down) {
+                    line(-7, -18, 8, 1.8f, LINE, 24);
+                    line(7, -18, 8, 1.8f, LIGHT, -24);
+                }
+                if (left) {
+                    line(-18, -7, 1.8f, 8, LINE, 24);
+                    line(-18, 7, 1.8f, 8, LIGHT, -24);
+                }
+                if (right) {
+                    line(18, -7, 1.8f, 8, LIGHT, -24);
+                    line(18, 7, 1.8f, 8, LINE, 24);
+                }
+
+                // Variant-specific density: preserve the six existing modes.
+                if (variant == 1 || variant == 2 || variant == 3) {
+                    for (int i = -1; i <= 1; ++i) {
+                        line(i * 5.f, -3, 5, 1.1f, LIGHT, 90);
+                        line(i * 5.f, 3, 5, 1.1f, LINE, 90);
+                    }
+                    line(0, 0, 23, 1.f, FAR_CH, -45);
+                }
+                if (variant == 2 || variant == 3) {
+                    for (int i = 0; i < 8; ++i) {
+                        float a = i * 0.785398163f;
+                        line(std::cos(a) * 8.f, std::sin(a) * 8.f,
+                             2.4f, 2.4f, i % 2 ? LINE : LIGHT, 45);
+                    }
+                }
+                if (variant == 3) {
+                    line(0, 0, 25, 1.1f, LIGHT, 45);
+                    line(0, 0, 25, 1.1f, LINE, -45);
+                }
+                if (variant == 4) {
+                    line(0, 0, 20, 1.5f, FAR_CH, 45);
+                    line(0, 0, 20, 1.5f, FAR_CH, -45);
+                }
+                if (variant == 5) {
+                    line(0, 0, 26, 1.5f, LIGHT, 45);
+                    line(0, 0, 26, 1.5f, LINE, -45);
+                    line(0, 0, 14, 1.2f, BODY);
+                }
                 break;
+            }
 
             default:
                 line(0, 0, 20, 2, LINE);
@@ -1353,31 +1447,6 @@ class $modify(DecoUI, EditorUI) {
         if (variant == 5) {
             line(0, 0, 18, 2, LIGHT, 45);
             line(0, 0, 18, 2, LINE, -45);
-        }
-
-        if (s == 42) {
-            // High-contrast rim and irregular inner cuts, visible at editor zoom.
-            if (up) {
-                line(0, 15, 27, 2.2f, LIGHT);
-                line(-11, 17, 5, 1.2f, LINE, 25);
-            }
-            if (down) {
-                line(0, -15, 27, 2.2f, LINE);
-                line(10, -17, 5, 1.2f, LIGHT, -25);
-            }
-            if (left)
-                line(-15, 0, 2.2f, 25, LINE);
-            if (right)
-                line(15, 0, 2.2f, 25, LIGHT);
-
-            if (h % 2 == 0) {
-                line(-4, 2, 13, 2, LIGHT, 42);
-                line(5, -6, 10, 1.8f, LINE, 42);
-            }
-            else {
-                line(3, 3, 14, 2, LINE, -42);
-                line(-5, -6, 9, 1.8f, LIGHT, -42);
-            }
         }
 
         if (h % 5 == 0 && variant != 0) {
@@ -1643,7 +1712,7 @@ class $modify(DecoUI, EditorUI) {
                 );
             }
 
-            if (modern || s == 41 || s == 42) {
+            if (modern || s >= 41) {
                 put(
                     p,
                     30,
