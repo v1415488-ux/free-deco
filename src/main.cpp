@@ -211,7 +211,7 @@ class $modify(DecoUI, EditorUI) {
         float sx = m_fields->sx, sy = m_fields->sy;
         if (sx != 1.f || sy != 1.f) {
             auto b = m_fields->base;
-            c = {b.x + (c.x - b.x) * sx, b.y + (c.y - b.y) * sy};
+            c = CCPoint(b.x + (c.x - b.x) * sx, b.y + (c.y - b.y) * sy);
             float t = rot * 0.0174533f, co = std::cos(t), si = std::sin(t);
             w *= std::hypot(sx * co, sy * si);
             h *= std::hypot(sx * si, sy * co);
