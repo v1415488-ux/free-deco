@@ -20,7 +20,7 @@ struct Theme {
     ccColor3B line, light, body, back, bg;
 };
 
-static Theme const THEMES[42] = {
+static Theme const THEMES[43] = {
     {"Amethyst", {215,180,255}, {255,255,255}, {75,45,105}, {85,60,115}, {35,22,48}},
     {"Cosmic", {143,168,255}, {255,233,255}, {20,16,58}, {59,42,122}, {5,3,26}},
     {"Lava", {255,106,0}, {255,224,102}, {42,10,5}, {107,26,8}, {28,5,2}},
@@ -62,7 +62,9 @@ static Theme const THEMES[42] = {
     {"Midnight", {140,140,255}, {255,255,255}, {8,8,40}, {20,20,80}, {2,2,14}},
     {"Frost", {200,240,255}, {255,255,255}, {60,100,140}, {90,140,180}, {20,50,80}},
     {"Beach", {255,245,200}, {255,255,255}, {235,195,120}, {190,145,85}, {65,175,200}},
-    {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}}
+    {"Tidal Wave", {215,250,255}, {70,220,255}, {8,24,72}, {3,8,32}, {14,52,140}},
+    // SLAUGHTERHOUSE: near-black crimson palette with sharp blood-red accents.
+    {"SLAUGHTERHOUSE", {255,18,34}, {255,92,92}, {18,0,3}, {66,0,8}, {5,0,1}}
 };
 
 // ============================================================
@@ -120,7 +122,7 @@ struct Set {
     int hang;
 };
 
-static constexpr Set SETS[42] = {
+static constexpr Set SETS[43] = {
     {8,0,179}, {9,0,123}, {10,0,179}, {11,0,123},
     {12,0,179}, {13,0,123}, {14,0,179}, {15,0,123},
     {16,0,179}, {17,0,123}, {18,0,179}, {19,0,123},
@@ -131,7 +133,7 @@ static constexpr Set SETS[42] = {
     {36,0,179}, {37,0,123}, {38,0,179}, {39,0,123},
     {40,0,179}, {41,0,123}, {42,0,179}, {43,0,123},
     {44,0,179}, {45,0,123}, {46,0,179}, {47,0,123},
-    {48,0,179}, {49,0,123}
+    {48,0,179}, {49,0,123}, {49,0,123}
 };
 
 // ============================================================
@@ -434,13 +436,13 @@ class $modify(DecoUI, EditorUI) {
         };
 
         int st = (
-            m_fields->style + d % 252 + 252
-        ) % 252;
+            m_fields->style + d % 258 + 258
+        ) % 258;
 
         m_fields->style = st;
 
         auto text = fmt::format(
-            "{}/252 {} {}",
+            "{}/258 {} {}",
             st + 1,
             THEMES[themeIndex()].name,
             KINDS[st % 6]
@@ -469,7 +471,7 @@ class $modify(DecoUI, EditorUI) {
     }
 
     void onRandom(CCObject*) {
-        shift(1 + std::rand() % 251);
+        shift(1 + std::rand() % 257);
     }
 
     // --------------------------------------------------------
@@ -871,6 +873,17 @@ class $modify(DecoUI, EditorUI) {
                     D(0,-7,5,BODY);
                     D(0,-7,2,LINE);
                     D(0,3,3,LIGHT);
+                    break;
+
+                case 42:
+                    // SLAUGHTERHOUSE: jagged crimson blades and a dark central core.
+                    R(0,-8,2.2f,17,LINE);
+                    R(-5,-6,2,13,LINE,24);
+                    R(5,-6,2,13,LINE,-24);
+                    R(0,-1,17,1.8f,LIGHT);
+                    D(0,-8,4,BODY);
+                    D(-8,-11,2.5f,LINE);
+                    D(8,-11,2.5f,LINE);
                     break;
             }
         }
@@ -1301,6 +1314,19 @@ class $modify(DecoUI, EditorUI) {
                 line(0, 0, 12, 1, FAR_CH, 45);
                 break;
 
+            case 42:
+                // SLAUGHTERHOUSE block language: heavy crimson frame,
+                // broken inner cuts, and asymmetric blade-like accents.
+                line(0, 13, 30, 2.4f, LINE);
+                line(-14, 0, 2.4f, 27, LINE);
+                line(14, -2, 2.4f, 23, LINE);
+                line(-5, 5, 12, 1.8f, LIGHT, -35);
+                line(5, -5, 12, 1.8f, LINE, -35);
+                line(0, -12, 18, 1.5f, FAR_CH);
+                line(-9, -9, 5, 2, LIGHT, 45);
+                line(9, 8, 5, 2, LINE, 45);
+                break;
+
             default:
                 line(0, 0, 20, 2, LINE);
                 break;
@@ -1336,6 +1362,15 @@ class $modify(DecoUI, EditorUI) {
         if (variant == 5) {
             line(0, 0, 18, 2, LIGHT, 45);
             line(0, 0, 18, 2, LINE, -45);
+        }
+
+        if (s == 42) {
+            if (up)
+                line(0, 15, 22, 1.4f, LIGHT);
+            if (down)
+                line(0, -15, 22, 1.4f, LINE);
+            if (h % 3 == 0)
+                line(0, 0, 16, 1.2f, LIGHT, 45);
         }
 
         if (h % 5 == 0 && variant != 0) {
@@ -1531,7 +1566,7 @@ class $modify(DecoUI, EditorUI) {
             3
         );
 
-        bool modern = kind > 0;
+        bool modern = kind > 0 || s == 42;
 
         if (s == 41) {
             int v = m_fields->style % 6;
